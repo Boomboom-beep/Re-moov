@@ -1276,6 +1276,75 @@ def choose_file(root, title, save, on_chosen):
         on_chosen(p)
 
 
+READY_BLUE = "#1D63B8"           # Recover button once every field is usable (hover: a shade darker)
+READY_BLUE_HOVER = "#174F93"
+
+
+def check_fields(src, ref, out):
+    """None if the three fields are usable, else a short sentence saying what to fix."""
+    if not src:
+        return "Choose the broken file."
+    if not Path(src).is_file():
+        return "The broken file does not exist."
+    if ref and not Path(ref).is_file():
+        return "The reference file does not exist."
+    if not out:
+        return "Choose where to save the recovered file."
+    if not Path(out).resolve().parent.is_dir():
+        return "The folder for the recovered file does not exist."
+    if Path(out).resolve() == Path(src).resolve():
+        return "The recovered file must be a different file from the broken one."
+    return None
+
+
+def split_dropped(data):
+    """The paths in a drop event's data: a Tcl list, with {braces} around any path that contains spaces."""
+    out, i = [], 0
+    while i < len(data):
+        if data[i].isspace():
+            i += 1
+        elif data[i] == "{":
+            j = data.find("}", i)
+            j = len(data) if j < 0 else j
+            out.append(data[i + 1:j])
+            i = j + 1
+        else:
+            j = i
+            while j < len(data) and not data[j].isspace():
+                j += 1
+            out.append(data[i:j])
+            i = j
+    return out
+
+
+def drop_value(path, field, src=""):
+    """What a dropped path becomes in a field ('in', 'ref' or 'out'), or None if it does not fit there.
+    A file dropped on 'Save as' only chooses the folder, so a file already there is never overwritten by accident."""
+    p = Path(path)
+    if field == "out":
+        folder = p if p.is_dir() else p.parent
+        return str(folder / (((Path(src).stem + "_recovered") if src else "recovered") + ".mp4"))
+    return str(p) if p.is_file() else None
+
+
+def make_ctk_root(ctk):
+    """The customtkinter window, with drag and drop when tkinterdnd2 is installed and its tkdnd library loads.
+    Returns (root, DND_FILES); DND_FILES is None when there is no drag and drop."""
+    try:
+        from tkinterdnd2 import TkinterDnD, DND_FILES
+    except Exception:
+        return ctk.CTk(), None
+
+    class Root(ctk.CTk, TkinterDnD.DnDWrapper):
+        pass
+    root = Root()
+    try:
+        root.TkdndVersion = TkinterDnD._require(root)
+    except Exception:
+        return root, None
+    return root, DND_FILES
+
+
 def run_gui_basic(initial=None, reference=None, auto_open=True):
     """Plain Tk window (used when customtkinter is not installed): pick the file (or have it passed in by 'Open with'), recover it, open the result."""
     import queue
@@ -1409,7 +1478,7 @@ def run_gui(initial=None, reference=None, auto_open=True):
     try:
         import customtkinter  # noqa: F401
     except ImportError:
-        print("customtkinter is not installed, so the window is plain Tk. For the nicer one, with the logo: pip install customtkinter pillow")
+        print("customtkinter is not installed, so the window is plain Tk. For the nicer one, with the logo and drag and drop: pip install customtkinter pillow tkinterdnd2")
         return run_gui_basic(initial, reference, auto_open)
     return run_gui_ctk(initial, reference, auto_open)
 
@@ -1431,7 +1500,7 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
         pass
     ctk.set_appearance_mode("system")          # follows the desktop's light/dark setting
     ctk.set_default_color_theme("blue")
-    root = ctk.CTk()
+    root, DND_FILES = make_ctk_root(ctk)
     root.title("Re-moov")
     set_window_icon(root)
     root.geometry("820x560")
@@ -1483,9 +1552,12 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
     rows = [("Broken file", v_in, "Choose the broken MP4", False, ""),
             ("Reference (optional)", v_ref, "A working video from the same camera or app", False, ""),
             ("Save as", v_out, "Save the recovered file as", True, "")]
+    entries = []
     for r, (label, var, title, save, hint) in enumerate(rows):
         ctk.CTkLabel(card, text=label, width=130, anchor="w").grid(row=r, column=0, padx=(16, 8), pady=10, sticky="w")
-        ctk.CTkEntry(card, textvariable=var).grid(row=r, column=1, sticky="ew", pady=10)
+        entry = ctk.CTkEntry(card, textvariable=var)
+        entry.grid(row=r, column=1, sticky="ew", pady=10)
+        entries.append(entry)
         ctk.CTkButton(card, text="Browse", **button_style,
                       command=lambda v=var, t=title, sv=save: browse(v, t, sv)).grid(row=r, column=2, padx=16, pady=10)
 
@@ -1546,12 +1618,26 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
         finally:
             sys.stdout = old
 
+    def refresh_ready(*_):
+        """Recover is blue when every field is usable, gray while something still needs fixing or while working."""
+        ready = not state["busy"] and check_fields(v_in.get().strip(), v_ref.get().strip(), v_out.get().strip()) is None
+        go.configure(fg_color=READY_BLUE if ready else button_style["fg_color"],
+                     hover_color=READY_BLUE_HOVER if ready else button_style["hover_color"],
+                     text_color="white" if ready else button_style["text_color"])
+    for var in (v_in, v_ref, v_out):
+        var.trace_add("write", refresh_ready)
+
     def start(ref=None):
         src = v_in.get().strip()
-        if not src or state["busy"]:
+        if state["busy"]:
+            return
+        problem = check_fields(src, v_ref.get().strip(), v_out.get().strip())
+        if problem:
+            set_status(problem, False)
             return
         ref = ref if isinstance(ref, str) else (v_ref.get().strip() or None)
         state["busy"] = True
+        refresh_ready()
         go.configure(state="disabled")
         set_open_enabled(False)
         progress.pack(side="right")
@@ -1565,6 +1651,7 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
         progress.stop()
         progress.pack_forget()
         go.configure(state="normal")
+        refresh_ready()
 
     def poll():
         try:
@@ -1597,9 +1684,41 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
         root.after(100, poll)
 
     go.configure(command=start)
+
+    def on_drop(field, var):
+        def handler(event):
+            if state["busy"]:
+                return event.action
+            paths = split_dropped(event.data)
+            value = drop_value(paths[0], field, v_in.get().strip()) if paths else None
+            if value is None:
+                set_status("That is not a file. Drop a video file here.", False)
+            else:
+                var.set(value)
+                if len(paths) > 1:
+                    set_status(f"Several files were dropped; using the first: {Path(paths[0]).name}")
+            return event.action
+        return handler
+
+    if DND_FILES:
+        try:
+            for field, var, entry in zip(("in", "ref", "out"), (v_in, v_ref, v_out), entries):
+                for widget in (entry, getattr(entry, "_entry", None)):      # the frame and the text box inside it
+                    if widget is not None:
+                        widget.drop_target_register(DND_FILES)
+                        widget.dnd_bind("<<Drop>>", on_drop(field, var))
+            root.drop_target_register(DND_FILES)                            # anywhere else in the window = broken file
+            root.dnd_bind("<<Drop>>", on_drop("in", v_in))
+            set_status("Drop a video here, pick one, or send one with Open with.")
+        except Exception:
+            set_status("Pick a file, or send one here with Open with.")
+    else:
+        set_status("Pick a file, or send one here with Open with. (pip install tkinterdnd2 to drop files here.)")
+
     if initial:
         v_in.set(str(Path(initial).resolve()))
         root.after(300, start)          # 'Open with' passes the file: begin straight away
+    refresh_ready()
     poll()
     root.mainloop()
 
