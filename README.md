@@ -14,7 +14,7 @@ You need Git and Python 3. Clone the repository, then install the Python package
 ```bash
 git clone https://github.com/Boomboom-beep/Re-moov.git
 cd Re-moov
-pip install av ffmpeg-python imageio-ffmpeg
+pip install av ffmpeg-python imageio-ffmpeg darkdetect
 ```
 
 `imageio-ffmpeg` is optional if FFmpeg is already installed on your system.
@@ -47,7 +47,7 @@ the original as `broken_recovered.mp4`.
 * **FFmpeg** installed on your system `PATH` (or via `imageio-ffmpeg`)
 * **Python packages:**
   ```bash
-  pip install av ffmpeg-python imageio-ffmpeg
+  pip install av ffmpeg-python imageio-ffmpeg darkdetect
   ```
 * **GUI dependencies (optional, for window mode):**
   * `tkinter` (usually included with Python; on Linux install via your package manager, e.g. `sudo apt install python3-tk` or `sudo pacman -S tk`)
