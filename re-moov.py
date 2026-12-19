@@ -1180,13 +1180,14 @@ def logo_image(size):
 
 
 def install_desktop_entry():
-    """Linux: add 'Recover MP4' to the 'Open with' menu of video files (~/.local/share/applications)."""
+    """Linux: add 'Re-moov' to the 'Open with' menu of video files (~/.local/share/applications)."""
     if not sys.platform.startswith("linux"):
         sys.exit("--install-desktop is for Linux; on Windows use 'Open with > Choose another app' and pick this script "
                  "via pythonw.exe, on macOS wrap it in Automator.")
     apps = Path.home() / ".local/share/applications"
     apps.mkdir(parents=True, exist_ok=True)
-    entry = apps / "recover-mp4.desktop"
+    entry = apps / "re-moov.desktop"
+    (apps / "recover-mp4.desktop").unlink(missing_ok=True)       # the entry from before the rename, so the menu has one item
     exe, script = sys.executable, Path(__file__).resolve()
     icon_line, logo = "", logo_path()
     if logo:                                  # copied out of the repository so the icon survives moving it
@@ -1195,12 +1196,12 @@ def install_desktop_entry():
         shutil.copyfile(logo, icons / "re-moov.png")
         icon_line = f"Icon={icons / 're-moov.png'}\n"
     entry.write_text(
-        "[Desktop Entry]\nType=Application\nName=Recover MP4 (no moov)\nComment=Rebuild an MP4 whose moov atom is missing\n"
+        "[Desktop Entry]\nType=Application\nName=Re-moov\nComment=Rebuild an MP4 whose moov atom is missing\n"
         f'Exec="{exe}" "{script}" %f\nTerminal=false\nCategories=AudioVideo;Video;\n{icon_line}'
         "MimeType=video/mp4;video/x-m4v;application/octet-stream;\nNoDisplay=false\n")
     if shutil.which("update-desktop-database"):
         subprocess.run(["update-desktop-database", str(apps)], check=False)
-    print(f"Installed {entry}\nRight-click an MP4 > Open With > 'Recover MP4 (no moov)'.")
+    print(f"Installed {entry}\nRight-click an MP4 > Open With > 'Re-moov'.")
 
 
 class _QueueWriter:
@@ -1283,7 +1284,7 @@ def run_gui_basic(initial=None, reference=None, auto_open=True):
     from tkinter import filedialog, messagebox, ttk
 
     root = tk.Tk()
-    root.title("Recover MP4 (no moov)")
+    root.title("Re-moov")
     set_window_icon(root)
     root.geometry("760x480")
     root.columnconfigure(1, weight=1)
@@ -1431,7 +1432,7 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
     ctk.set_appearance_mode("system")          # follows the desktop's light/dark setting
     ctk.set_default_color_theme("blue")
     root = ctk.CTk()
-    root.title("Recover MP4")
+    root.title("Re-moov")
     set_window_icon(root)
     root.geometry("820x560")
     root.minsize(640, 420)
@@ -1450,7 +1451,7 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
         ctk.CTkLabel(head, text="", image=logo).grid(row=0, column=0, sticky="w", padx=(0, 14))
     texts = ctk.CTkFrame(head, fg_color="transparent")
     texts.grid(row=0, column=1, sticky="ew")
-    ctk.CTkLabel(texts, text="Recover MP4", font=ctk.CTkFont(size=24, weight="bold")).pack(anchor="w")
+    ctk.CTkLabel(texts, text="Re-moov", font=ctk.CTkFont(size=24, weight="bold")).pack(anchor="w")
     subtitle = ctk.CTkLabel(texts, text="Rebuilds a video whose moov atom is missing (H.264 or H.265, with AAC audio).",
                             text_color=("gray35", "gray65"), justify="left", anchor="w")
     subtitle.pack(anchor="w", fill="x")
