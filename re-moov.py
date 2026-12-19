@@ -1276,8 +1276,22 @@ def choose_file(root, title, save, on_chosen):
         on_chosen(p)
 
 
-READY_BLUE = "#1D63B8"           # Recover button once every field is usable (hover: a shade darker)
-READY_BLUE_HOVER = "#174F93"
+# Window colours as (light, dark) pairs. The window runs in dark mode (see set_appearance_mode in run_gui_ctk);
+# the light values are there so switching that one line back to "light" or "system" still looks right.
+PALETTE = {
+    "window": ("#F3F5F8", "#16181D"),         # cool slate tint instead of flat neutral gray
+    "card": ("#FFFFFF", "#1F232B"),           # input card: sits just above the window
+    "field": ("#F8FAFC", "#121418"),          # entry fields and log box: slightly recessed
+    "field_border": ("#CBD5E1", "#2E3440"),   # (the light border is not in the design table; this is its hover slate)
+    "button": ("#E2E8F0", "#2B313D"),         # secondary buttons: Browse
+    "button_hover": ("#CBD5E1", "#373F4E"),
+    "accent": ("#0284C7", "#0EA5E9"),         # primary action (Recover when ready), switch, progress bar
+    "accent_hover": ("#0369A1", "#38BDF8"),
+    "accent_text": ("white", "#0B1220"),      # (not in the table: dark text keeps the bright dark-mode blue readable)
+    "disabled": ("#E2E8F0", "#22262F"),       # Open result while unavailable
+    "disabled_text": ("#94A3B8", "#5C6475"),
+    "muted": ("#475569", "#94A3B8"),          # status prompt
+}
 
 
 def check_fields(src, ref, out):
@@ -1498,9 +1512,10 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
         DrawEngine.preferred_drawing_method = "polygon_shapes"
     except Exception:
         pass
-    ctk.set_appearance_mode("system")          # follows the desktop's light/dark setting
+    ctk.set_appearance_mode("dark")            # "system" would follow the desktop's light/dark setting instead
     ctk.set_default_color_theme("blue")
     root, DND_FILES = make_ctk_root(ctk)
+    root.configure(fg_color=PALETTE["window"])
     root.title("Re-moov")
     set_window_icon(root)
     root.geometry("820x560")
@@ -1534,9 +1549,9 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
 
     # one look for every button: Browse, Recover and Open result
     button_style = dict(width=108, height=36, corner_radius=18, font=ctk.CTkFont(size=13),
-                        fg_color=("gray75", "gray30"), hover_color=("gray65", "gray40"), text_color=("gray10", "gray90"))
+                        fg_color=PALETTE["button"], hover_color=PALETTE["button_hover"], text_color=("gray10", "gray90"))
 
-    card = ctk.CTkFrame(root, corner_radius=12)
+    card = ctk.CTkFrame(root, corner_radius=12, fg_color=PALETTE["card"])
     card.grid(row=1, column=0, sticky="ew", padx=20, pady=8)
     card.columnconfigure(1, weight=1)
 
@@ -1555,7 +1570,8 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
     entries = []
     for r, (label, var, title, save, hint) in enumerate(rows):
         ctk.CTkLabel(card, text=label, width=130, anchor="w").grid(row=r, column=0, padx=(16, 8), pady=10, sticky="w")
-        entry = ctk.CTkEntry(card, textvariable=var)
+        entry = ctk.CTkEntry(card, textvariable=var, fg_color=PALETTE["field"], border_color=PALETTE["field_border"],
+                             border_width=1)
         entry.grid(row=r, column=1, sticky="ew", pady=10)
         entries.append(entry)
         ctk.CTkButton(card, text="Browse", **button_style,
@@ -1570,26 +1586,29 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
     again.pack(side="left", padx=10)
 
     def set_open_enabled(on):
-        """Open result is only usable after a recovery; unavailable, it is a flat light gray with gray text."""
+        """Open result is only usable after a recovery; until then it recedes: a flat slate fill with dim text."""
         again.configure(state="normal" if on else "disabled",
-                        fg_color=button_style["fg_color"] if on else "#D8D8D8", text_color_disabled="#7A7A7A")
+                        fg_color=button_style["fg_color"] if on else PALETTE["disabled"],
+                        text_color_disabled=PALETTE["disabled_text"])
     set_open_enabled(False)
     ctk.CTkSwitch(bar, text="Open when done", variable=v_open, switch_width=44, switch_height=24, corner_radius=12,
-                  border_width=0, fg_color=("gray70", "gray35"), progress_color=("#3b8ed0", "#1f6aa5"),
+                  border_width=0, fg_color=("gray70", "gray35"), progress_color=PALETTE["accent"],
                   button_color="white", button_hover_color="white",
                   font=ctk.CTkFont(size=13)).pack(side="left", padx=14)
-    progress = ctk.CTkProgressBar(bar, mode="indeterminate", width=150)   # shown only while working (see start/finish):
+    progress = ctk.CTkProgressBar(bar, mode="indeterminate", width=150, progress_color=PALETTE["accent"],
+                                  fg_color=PALETTE["button"])   # shown only while working (see start/finish):
     # an idle bar at 0 still draws a rounded blue cap at its left end
 
-    log = ctk.CTkTextbox(root, wrap="word", font=ctk.CTkFont(family="monospace", size=12), corner_radius=10)
+    log = ctk.CTkTextbox(root, wrap="word", font=ctk.CTkFont(family="monospace", size=12), corner_radius=10,
+                         fg_color=PALETTE["field"], border_color=PALETTE["field_border"], border_width=1)
     log.grid(row=3, column=0, sticky="nsew", padx=20, pady=8)
     log.configure(state="disabled")
     status = ctk.CTkLabel(root, text="Pick a file, or send one here with Open with.", anchor="w",
-                          text_color=("gray35", "gray65"))
+                          text_color=PALETTE["muted"])
     status.grid(row=4, column=0, sticky="ew", padx=22, pady=(0, 14))
 
     def set_status(text, ok=None):
-        color = {True: ("#1a7f37", "#56d364"), False: ("#cf222e", "#ff7b72"), None: ("gray35", "gray65")}[ok]
+        color = {True: ("#1a7f37", "#56d364"), False: ("#cf222e", "#ff7b72"), None: PALETTE["muted"]}[ok]
         status.configure(text=text, text_color=color)
 
     def add_log(text):
@@ -1621,9 +1640,9 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
     def refresh_ready(*_):
         """Recover is blue when every field is usable, gray while something still needs fixing or while working."""
         ready = not state["busy"] and check_fields(v_in.get().strip(), v_ref.get().strip(), v_out.get().strip()) is None
-        go.configure(fg_color=READY_BLUE if ready else button_style["fg_color"],
-                     hover_color=READY_BLUE_HOVER if ready else button_style["hover_color"],
-                     text_color="white" if ready else button_style["text_color"])
+        go.configure(fg_color=PALETTE["accent"] if ready else button_style["fg_color"],
+                     hover_color=PALETTE["accent_hover"] if ready else button_style["hover_color"],
+                     text_color=PALETTE["accent_text"] if ready else button_style["text_color"])
     for var in (v_in, v_ref, v_out):
         var.trace_add("write", refresh_ready)
 
