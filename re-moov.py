@@ -1327,6 +1327,20 @@ def check_fields(src, ref, out):
     return None
 
 
+def check_advanced(fps, rate):
+    """None if the advanced fields are usable (blank means automatic), else a short sentence saying what to fix."""
+    if fps:
+        try:
+            ok = 0 < float(fps) <= 1000
+        except ValueError:
+            ok = False
+        if not ok:
+            return "Frame rate must be a number such as 30 or 29.97."
+    if rate and (not rate.isdigit() or int(rate) not in RATES):
+        return "Audio sample rate must be one of: " + ", ".join(str(r) for r in RATES) + "."
+    return None
+
+
 def split_dropped(data):
     """The paths in a drop event's data: a Tcl list, with {braces} around any path that contains spaces."""
     out, i = [], 0
@@ -1503,17 +1517,19 @@ def run_gui_basic(initial=None, reference=None, auto_open=True):
     root.mainloop()
 
 
-def run_gui(initial=None, reference=None, auto_open=True):
+def run_gui(initial=None, reference=None, auto_open=True, output=None, fps=None, rate=None, codec=None):
     """The window: customtkinter if it is installed, else plain Tk."""
     try:
         import customtkinter  # noqa: F401
     except ImportError:
         print("customtkinter is not installed, so the window is plain Tk. For the nicer one, with the logo and drag and drop: pip install customtkinter pillow tkinterdnd2")
+        if output or fps or rate or codec:
+            print("Note: the plain window has no Advanced section, so -o/--fps/--audio-rate/--codec are ignored; use --cli.")
         return run_gui_basic(initial, reference, auto_open)
-    return run_gui_ctk(initial, reference, auto_open)
+    return run_gui_ctk(initial, reference, auto_open, output, fps, rate, codec)
 
 
-def run_gui_ctk(initial=None, reference=None, auto_open=True):
+def run_gui_ctk(initial=None, reference=None, auto_open=True, output=None, fps=None, rate=None, codec=None):
     """customtkinter window: pick the file (or have it passed in by 'Open with'), recover it, open the result."""
     import queue
     import threading
@@ -1541,6 +1557,9 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
     root.rowconfigure(3, weight=1)
     v_in, v_ref, v_out = tk.StringVar(), tk.StringVar(value=reference or ""), tk.StringVar()
     v_open = tk.BooleanVar(value=auto_open)
+    v_fps = tk.StringVar(value=f"{fps:g}" if fps else "")                 # advanced: the flags that used to be --cli only
+    v_rate = tk.StringVar(value=str(rate) if rate else "")
+    v_codec = tk.StringVar(value={"h264": "H.264", "hevc": "H.265"}.get(codec, "Auto"))
     q = queue.Queue()
     state = {"busy": False, "done": None}
 
@@ -1594,6 +1613,53 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
         ctk.CTkButton(card, text="Browse", **button_style,
                       command=lambda v=var, t=title, sv=save: browse(v, t, sv)).grid(row=r, column=2, padx=16, pady=10)
 
+    # Advanced: what --fps, --audio-rate and --codec do on the command line. Closed unless one of them was given.
+    ADV_HEIGHT = 190                  # unscaled pixels the window grows by while the section is open
+    adv_open = {"on": bool(fps or rate or codec)}
+    adv_toggle = ctk.CTkButton(card, text="", width=200, height=28, anchor="w", fg_color="transparent",
+                               hover_color=PALETTE["button_hover"], text_color=PALETTE["muted"],
+                               font=ctk.CTkFont(size=13))
+    adv_toggle.grid(row=3, column=0, columnspan=3, sticky="w", padx=12, pady=(0, 8))
+    adv = ctk.CTkFrame(card, fg_color="transparent")
+    adv.columnconfigure(1, weight=1)
+    ctk.CTkLabel(adv, text="Only change these if the result has the wrong speed, pitch or codec. Blank means automatic.",
+                 anchor="w", justify="left", wraplength=480, text_color=PALETTE["muted"],
+                 font=ctk.CTkFont(size=12)).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 4))
+    adv_entries = []
+    for i, (label, var, hint) in enumerate([("Frame rate", v_fps, "Detect automatically (video without audio, e.g. 30)"),
+                                            ("Audio sample rate", v_rate, "Detect automatically (e.g. 44100 or 48000)")], start=1):
+        ctk.CTkLabel(adv, text=label, width=130, anchor="w").grid(row=i, column=0, padx=(0, 8), pady=6, sticky="w")
+        adv_entry = ctk.CTkEntry(adv, textvariable=var, placeholder_text=hint, fg_color=PALETTE["field"],
+                                 border_color=PALETTE["field_border"], border_width=1)
+        adv_entry.grid(row=i, column=1, sticky="ew", pady=6)
+        adv_entries.append(adv_entry)
+    ctk.CTkLabel(adv, text="Video codec", width=130, anchor="w").grid(row=3, column=0, padx=(0, 8), pady=6, sticky="w")
+    ctk.CTkOptionMenu(adv, variable=v_codec, values=["Auto", "H.264", "H.265"], width=140, height=36, corner_radius=18,
+                      font=ctk.CTkFont(size=13), dropdown_font=ctk.CTkFont(size=13),
+                      fg_color=PALETTE["button"], button_color=PALETTE["button"], button_hover_color=PALETTE["button_hover"],
+                      text_color=("gray10", "gray90"), dropdown_fg_color=PALETTE["card"],
+                      dropdown_hover_color=PALETTE["button_hover"], dropdown_text_color=("gray10", "gray90")
+                      ).grid(row=3, column=1, sticky="w", pady=6)
+
+    def set_advanced(on, resize=True):
+        adv_open["on"] = on
+        adv_toggle.configure(text="Hide advanced options" if on else "Show advanced options")
+        if on:
+            adv.grid(row=4, column=0, columnspan=3, sticky="ew", padx=(16, 140), pady=(0, 12))   # 140 = the Browse column
+        else:
+            adv.grid_remove()
+        if resize:                    # give the log box its room back / take the room the section needs
+            try:
+                scale = root._get_window_scaling()
+            except Exception:
+                scale = 1
+            w, h = int(root.winfo_width() / scale), int(root.winfo_height() / scale)
+            root.geometry(f"{w}x{max(420, h + (ADV_HEIGHT if on else -ADV_HEIGHT))}")
+    adv_toggle.configure(command=lambda: set_advanced(not adv_open["on"]))
+    set_advanced(adv_open["on"], resize=False)
+    if adv_open["on"]:
+        root.geometry(f"820x{560 + ADV_HEIGHT}")
+
     bar = ctk.CTkFrame(root, fg_color="transparent")
     bar.grid(row=2, column=0, sticky="ew", padx=20, pady=6)
     go = ctk.CTkButton(bar, text="Recover", **button_style)
@@ -1640,11 +1706,11 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
         except Exception as e:
             messagebox.showerror("Could not open the file", str(e))
 
-    def work(src, out, ref):
+    def work(src, out, ref, fps_val, rate_val, codec_name):
         old = sys.stdout
         sys.stdout = _QueueWriter(q)
         try:
-            q.put(("done", recover(src, out, reference=ref)))
+            q.put(("done", recover(src, out, fps=fps_val, reference=ref, rate=rate_val, codec=codec_name)))
         except NeedsReference as e:
             q.put(("need_ref", str(e)))
         except (RecoverError, SystemExit) as e:
@@ -1656,18 +1722,20 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
 
     def refresh_ready(*_):
         """Recover is blue when every field is usable, gray while something still needs fixing or while working."""
-        ready = not state["busy"] and check_fields(v_in.get().strip(), v_ref.get().strip(), v_out.get().strip()) is None
+        ready = (not state["busy"] and check_advanced(v_fps.get().strip(), v_rate.get().strip()) is None
+                 and check_fields(v_in.get().strip(), v_ref.get().strip(), v_out.get().strip()) is None)
         go.configure(fg_color=PALETTE["ready"] if ready else button_style["fg_color"],
                      hover_color=PALETTE["ready_hover"] if ready else button_style["hover_color"],
                      text_color=PALETTE["ready_text"] if ready else button_style["text_color"])
-    for var in (v_in, v_ref, v_out):
+    for var in (v_in, v_ref, v_out, v_fps, v_rate):
         var.trace_add("write", refresh_ready)
 
     def start(ref=None):
         src = v_in.get().strip()
         if state["busy"]:
             return
-        problem = check_fields(src, v_ref.get().strip(), v_out.get().strip())
+        problem = (check_fields(src, v_ref.get().strip(), v_out.get().strip())
+                   or check_advanced(v_fps.get().strip(), v_rate.get().strip()))
         if problem:
             set_status(problem, False)
             return
@@ -1680,7 +1748,11 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
         progress.start()
         set_status("Working... long files take a while.")
         add_log(f"--- {src}\n")
-        threading.Thread(target=work, args=(src, v_out.get().strip() or None, ref), daemon=True).start()
+        fps_val = float(v_fps.get()) if v_fps.get().strip() else None
+        rate_val = int(v_rate.get()) if v_rate.get().strip() else None
+        codec_name = {"H.264": "h264", "H.265": "hevc"}.get(v_codec.get())
+        threading.Thread(target=work, args=(src, v_out.get().strip() or None, ref, fps_val, rate_val, codec_name),
+                         daemon=True).start()
 
     def finish():
         state["busy"] = False
@@ -1754,7 +1826,7 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
     def fit_theme():
         """What a colour pair cannot carry: the original light look has 2 px entry borders and no log border."""
         light = ctk.get_appearance_mode() == "Light"
-        for entry in entries:
+        for entry in entries + adv_entries:
             entry.configure(border_width=2 if light else 1)
         log.configure(border_width=0 if light else 1)
 
@@ -1770,6 +1842,9 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
 
     if initial:
         v_in.set(str(Path(initial).resolve()))
+    if output:                          # -o on the command line fills Save as (after the input set its default name)
+        v_out.set(str(Path(output).resolve()))
+    if initial:
         root.after(300, start)          # 'Open with' passes the file: begin straight away
     refresh_ready()
     poll()
@@ -1806,9 +1881,8 @@ def main():
             print("tkinter is not installed (CachyOS/Arch: sudo pacman -S tk); running in the terminal instead.")
             args.cli, args.open = True, True
         else:
-            if args.output or args.fps or args.audio_rate or args.codec:
-                print("Note: -o/--fps/--audio-rate/--codec apply with --cli only; the window ignores them.")
-            run_gui(args.input, args.reference, auto_open=not args.no_open)
+            run_gui(args.input, args.reference, auto_open=not args.no_open, output=args.output, fps=args.fps,
+                    rate=args.audio_rate, codec=args.codec)
             return 0
     if not args.input:
         sys.exit("--cli needs an input file.")
