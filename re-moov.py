@@ -1570,7 +1570,7 @@ def main():
         except ImportError:
             if not args.input:
                 sys.exit("tkinter is not installed, so there is no window. Install it (CachyOS/Arch: sudo pacman -S tk; "
-                         "Debian/Ubuntu: sudo apt install python3-tk) or run: recover_mp4.py --cli FILE")
+                         "Debian/Ubuntu: sudo apt install python3-tk) or run: re-moov.py --cli FILE")
             print("tkinter is not installed (CachyOS/Arch: sudo pacman -S tk); running in the terminal instead.")
             args.cli, args.open = True, True
         else:
