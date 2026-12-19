@@ -1,6 +1,33 @@
-# Recover MP4 (`recover_mp4.py`)
+# Re-moov
 
-Detect an MP4 file missing a `moov` atom and recover it without modifying the original file.
+Re-moov repairs MP4 files that are missing their `moov` atom, the index that
+tells players how to read the video. Without it, the file won't play, even
+though the video data is still there. Re-moov rebuilds the index and saves the
+result as a new file. The original is never modified.
+
+The tool is a single Python script: `re-moov.py`.
+
+## Installation
+
+You need Git and Python 3. Clone the repository, then install the Python packages:
+
+```bash
+git clone https://github.com/Boomboom-beep/Re-moov.git
+cd Re-moov
+pip install av ffmpeg-python imageio-ffmpeg
+```
+
+`imageio-ffmpeg` is optional if FFmpeg is already installed on your system.
+If it is not, it provides a bundled copy.
+
+## Quick start
+
+```bash
+python re-moov.py broken.mp4
+```
+
+This opens a window. Pick the file, and the recovered video is saved next to
+the original as `broken_recovered.mp4`.
 
 ## Supported Media
 * **Video:** H.264 or H.265 (HEVC), using length-prefixed (AVCC/HVCC) or Annex B start codes.
@@ -20,7 +47,7 @@ Detect an MP4 file missing a `moov` atom and recover it without modifying the or
 * **FFmpeg** installed on your system `PATH` (or via `imageio-ffmpeg`)
 * **Python packages:**
   ```bash
-  pip install av ffmpeg-python
+  pip install av ffmpeg-python imageio-ffmpeg
   ```
 * **GUI dependencies (optional, for window mode):**
   * `tkinter` (usually included with Python; on Linux install via your package manager, e.g. `sudo apt install python3-tk` or `sudo pacman -S tk`)
@@ -31,13 +58,13 @@ Detect an MP4 file missing a `moov` atom and recover it without modifying the or
 ### GUI Mode (Default)
 Opens a window to select and recover a file, then opens the result in your default media player (pass `--no-open` to disable auto-opening):
 ```bash
-python recover_mp4.py [INPUT.mp4] [--reference GOOD_VIDEO] [--no-open]
+python re-moov.py [INPUT.mp4] [--reference GOOD_VIDEO] [--no-open]
 ```
 
 ### CLI Mode
 Run directly in the terminal without a GUI:
 ```bash
-python recover_mp4.py --cli INPUT.mp4 [-o OUTPUT.mp4] [--reference GOOD_VIDEO] [--codec {h264,hevc}] [--audio-rate HZ] [--fps N] [--open]
+python re-moov.py --cli INPUT.mp4 [-o OUTPUT.mp4] [--reference GOOD_VIDEO] [--codec {h264,hevc}] [--audio-rate HZ] [--fps N] [--open]
 ```
 
 #### Options
@@ -46,12 +73,13 @@ python recover_mp4.py --cli INPUT.mp4 [-o OUTPUT.mp4] [--reference GOOD_VIDEO] [
 * `--codec`: Force `h264` or `hevc` if automatic codec detection guesses wrong.
 * `--audio-rate`: Manually set raw AAC sample rate in Hz (e.g., `48000`, `44100`) if it cannot be inferred from the reference file or video frame rate.
 * `--fps`: Override the detected video frame rate.
-* `--open`: Open the recovered file in your default media player once finished.
+* `--no-open`: Don't open the recovered file automatically (GUI mode only).
+* `--open`: Open the recovered file in your default media player once finished (CLI mode).
 
 ### Linux Desktop Integration
 Adds an **"Open with > Recover MP4 (no moov)"** context menu entry to your file manager:
 ```bash
-python recover_mp4.py --install-desktop
+python re-moov.py --install-desktop
 ```
 
 ## License
