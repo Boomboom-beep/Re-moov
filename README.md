@@ -20,6 +20,8 @@ pip install av ffmpeg-python imageio-ffmpeg darkdetect
 `imageio-ffmpeg` is optional if FFmpeg is already installed on your system.
 If it is not, it provides a bundled copy.
 
+`darkdetect` is required: it lets the window follow your system's light or dark theme.
+
 ## Quick start
 
 ```bash
@@ -49,6 +51,7 @@ the original as `broken_recovered.mp4`.
   ```bash
   pip install av ffmpeg-python imageio-ffmpeg darkdetect
   ```
+* **`darkdetect`** (Python package): detects your system's light or dark theme for the window. Installed by the command above.
 * **GUI dependencies (optional, for window mode):**
   * `tkinter` (usually included with Python; on Linux install via your package manager, e.g. `sudo apt install python3-tk` or `sudo pacman -S tk`)
   * `customtkinter` *(optional, for a modern themed window)*: `pip install customtkinter`
