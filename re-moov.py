@@ -1761,6 +1761,44 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True, output=None, fps=N
         go.configure(state="normal")
         refresh_ready()
 
+    def ask_reference():
+        """Modal window in the app's own style instead of the system question box. True means 'pick a reference'."""
+        answer = {"yes": False}
+        win = ctk.CTkToplevel(root, fg_color=PALETTE["window"])
+        win.title("Reference needed")
+        win.resizable(False, False)
+        win.transient(root)
+        ctk.CTkLabel(win, text="Reference file needed", font=ctk.CTkFont(size=16, weight="bold"),
+                     anchor="w").pack(fill="x", padx=24, pady=(20, 6))
+        ctk.CTkLabel(win, text="The settings for this video were stored in the lost moov. Pick a working video "
+                               "from the same camera or app to take them from?",
+                     justify="left", anchor="w", wraplength=380, text_color=PALETTE["muted"]).pack(fill="x", padx=24)
+        row = ctk.CTkFrame(win, fg_color="transparent")
+        row.pack(fill="x", padx=24, pady=(18, 20))
+
+        def close(yes):
+            answer["yes"] = yes
+            win.destroy()
+        ctk.CTkButton(row, **dict(button_style, width=150, text="Pick a reference", command=lambda: close(True),
+                                  fg_color=PALETTE["ready"], hover_color=PALETTE["ready_hover"],
+                                  text_color=PALETTE["ready_text"])).pack(side="right")
+        ctk.CTkButton(row, **dict(button_style, text="Not now", command=lambda: close(False))).pack(side="right", padx=(0, 10))
+        win.protocol("WM_DELETE_WINDOW", lambda: close(False))
+        win.bind("<Escape>", lambda e: close(False))
+        win.bind("<Return>", lambda e: close(True))
+        win.update_idletasks()
+        x = root.winfo_rootx() + (root.winfo_width() - win.winfo_reqwidth()) // 2     # centred over the main window
+        y = root.winfo_rooty() + (root.winfo_height() - win.winfo_reqheight()) // 3
+        win.geometry(f"+{max(0, x)}+{max(0, y)}")
+        try:
+            win.wait_visibility()      # grab_set fails on X11 until the window is on screen
+            win.grab_set()
+            win.focus_force()
+        except tk.TclError:
+            pass
+        root.wait_window(win)
+        return answer["yes"]
+
     def poll():
         try:
             while True:
@@ -1778,8 +1816,7 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True, output=None, fps=N
                     finish()
                     set_status("This video has no codec settings of its own; a reference file is needed.", False)
                     add_log(val + "\n")
-                    if messagebox.askyesno("Reference file needed", "The settings for this video were stored in the lost moov. "
-                                           "Pick a working video from the same camera or app to take them from?"):
+                    if ask_reference():
                         choose_file(root, "Reference video (same camera or app)", False,
                                     lambda p: (v_ref.set(p), start(p)))
                 elif kind == "fail":
