@@ -1690,12 +1690,6 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True, output=None, fps=N
                           text_color=PALETTE["muted"])
     status.grid(row=4, column=0, sticky="ew", padx=22, pady=(0, 14))
 
-    def wrap_status(event):
-        # same fix as the subtitle: wrap to the label's width (wraplength is unscaled) so long hints are not cut off
-        scale = status._get_widget_scaling() if hasattr(status, "_get_widget_scaling") else 1
-        status.configure(wraplength=max(120, int(event.width / scale) - 4), justify="left")
-    status.bind("<Configure>", wrap_status)
-
     def set_status(text, ok=None):
         color = {True: ("#1a7f37", "#56d364"), False: ("#cf222e", "#ff7b72"), None: PALETTE["muted"]}[ok]
         status.configure(text=text, text_color=color)
@@ -1827,7 +1821,7 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True, output=None, fps=N
         except Exception:
             set_status("Pick a file, or send one here with Open with.")
     else:
-        set_status("Pick a file, or send one here with Open with. (pip install tkinterdnd2 to drop files here.)")
+        set_status("Pick a file, or use Open with. (pip install tkinterdnd2 for drag and drop.)")
 
     def fit_theme():
         """What a colour pair cannot carry: the original light look has 2 px entry borders and no log border."""
