@@ -1771,7 +1771,7 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True, output=None, fps=N
         ctk.CTkLabel(win, text="Reference file needed", font=ctk.CTkFont(size=16, weight="bold"),
                      anchor="w").pack(fill="x", padx=24, pady=(20, 6))
         ctk.CTkLabel(win, text="The settings for this video were stored in the lost moov. Pick a working video "
-                               "from the same camera or app to take them from?",
+                               "from the same camera or app to take them from.",
                      justify="left", anchor="w", wraplength=380, text_color=PALETTE["muted"]).pack(fill="x", padx=24)
         row = ctk.CTkFrame(win, fg_color="transparent")
         row.pack(fill="x", padx=24, pady=(18, 20))
