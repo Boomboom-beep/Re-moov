@@ -1276,22 +1276,38 @@ def choose_file(root, title, save, on_chosen):
         on_chosen(p)
 
 
-# Window colours as (light, dark) pairs. The window runs in dark mode (see set_appearance_mode in run_gui_ctk);
-# the light values are there so switching that one line back to "light" or "system" still looks right.
+# Window colours as (light, dark) pairs. Light mode is the original look (customtkinter's gray theme, blue Recover
+# button); dark mode is the slate palette from the design table. darkdetect decides which one is shown.
 PALETTE = {
-    "window": ("#F3F5F8", "#16181D"),         # cool slate tint instead of flat neutral gray
-    "card": ("#FFFFFF", "#1F232B"),           # input card: sits just above the window
-    "field": ("#F8FAFC", "#121418"),          # entry fields and log box: slightly recessed
-    "field_border": ("#CBD5E1", "#2E3440"),   # (the light border is not in the design table; this is its hover slate)
-    "button": ("#E2E8F0", "#2B313D"),         # secondary buttons: Browse
-    "button_hover": ("#CBD5E1", "#373F4E"),
-    "accent": ("#0284C7", "#0EA5E9"),         # primary action (Recover when ready), switch, progress bar
-    "accent_hover": ("#0369A1", "#38BDF8"),
-    "accent_text": ("white", "#0B1220"),      # (not in the table: dark text keeps the bright dark-mode blue readable)
-    "disabled": ("#E2E8F0", "#22262F"),       # Open result while unavailable
-    "disabled_text": ("#94A3B8", "#5C6475"),
-    "muted": ("#475569", "#94A3B8"),          # status prompt
+    "window": ("gray92", "#16181D"),
+    "card": ("gray86", "#1F232B"),            # input card: sits just above the window
+    "field": ("#F9F9FA", "#121418"),          # entry fields and log box
+    "field_border": ("#979DA2", "#2E3440"),
+    "button": ("gray75", "#2B313D"),          # secondary buttons: Browse
+    "button_hover": ("gray65", "#373F4E"),
+    "ready": ("#1D63B8", "#0EA5E9"),          # Recover once every field is usable
+    "ready_hover": ("#174F93", "#38BDF8"),
+    "ready_text": ("white", "#0B1220"),       # (dark: not in the table; dark text keeps the bright blue readable)
+    "accent": ("#3B8ED0", "#0EA5E9"),         # switch and progress bar
+    "track": ("#939BA2", "#2B313D"),          # progress bar track
+    "disabled": ("#D8D8D8", "#22262F"),       # Open result while unavailable
+    "disabled_text": ("#7A7A7A", "#5C6475"),
+    "muted": ("gray35", "#94A3B8"),           # status prompt
 }
+
+
+def system_is_dark():
+    """True or False from darkdetect (the library customtkinter's own 'system' mode uses), None if it cannot tell."""
+    try:
+        import darkdetect
+        return darkdetect.isDark()
+    except Exception:
+        return None
+
+
+def appearance_mode(dark):
+    """customtkinter appearance mode for what system_is_dark() returned."""
+    return "system" if dark is None else ("dark" if dark else "light")
 
 
 def check_fields(src, ref, out):
@@ -1512,7 +1528,8 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
         DrawEngine.preferred_drawing_method = "polygon_shapes"
     except Exception:
         pass
-    ctk.set_appearance_mode("dark")            # "system" would follow the desktop's light/dark setting instead
+    current = {"dark": system_is_dark()}
+    ctk.set_appearance_mode(appearance_mode(current["dark"]))     # darkdetect decides; re-checked while the window is open
     ctk.set_default_color_theme("blue")
     root, DND_FILES = make_ctk_root(ctk)
     root.configure(fg_color=PALETTE["window"])
@@ -1596,7 +1613,7 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
                   button_color="white", button_hover_color="white",
                   font=ctk.CTkFont(size=13)).pack(side="left", padx=14)
     progress = ctk.CTkProgressBar(bar, mode="indeterminate", width=150, progress_color=PALETTE["accent"],
-                                  fg_color=PALETTE["button"])   # shown only while working (see start/finish):
+                                  fg_color=PALETTE["track"])   # shown only while working (see start/finish):
     # an idle bar at 0 still draws a rounded blue cap at its left end
 
     log = ctk.CTkTextbox(root, wrap="word", font=ctk.CTkFont(family="monospace", size=12), corner_radius=10,
@@ -1640,9 +1657,9 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
     def refresh_ready(*_):
         """Recover is blue when every field is usable, gray while something still needs fixing or while working."""
         ready = not state["busy"] and check_fields(v_in.get().strip(), v_ref.get().strip(), v_out.get().strip()) is None
-        go.configure(fg_color=PALETTE["accent"] if ready else button_style["fg_color"],
-                     hover_color=PALETTE["accent_hover"] if ready else button_style["hover_color"],
-                     text_color=PALETTE["accent_text"] if ready else button_style["text_color"])
+        go.configure(fg_color=PALETTE["ready"] if ready else button_style["fg_color"],
+                     hover_color=PALETTE["ready_hover"] if ready else button_style["hover_color"],
+                     text_color=PALETTE["ready_text"] if ready else button_style["text_color"])
     for var in (v_in, v_ref, v_out):
         var.trace_add("write", refresh_ready)
 
@@ -1733,6 +1750,23 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True):
             set_status("Pick a file, or send one here with Open with.")
     else:
         set_status("Pick a file, or send one here with Open with. (pip install tkinterdnd2 to drop files here.)")
+
+    def fit_theme():
+        """What a colour pair cannot carry: the original light look has 2 px entry borders and no log border."""
+        light = ctk.get_appearance_mode() == "Light"
+        for entry in entries:
+            entry.configure(border_width=2 if light else 1)
+        log.configure(border_width=0 if light else 1)
+
+    def follow_system():
+        dark = system_is_dark()
+        if dark != current["dark"]:
+            current["dark"] = dark
+            ctk.set_appearance_mode(appearance_mode(dark))
+            fit_theme()
+        root.after(4000, follow_system)
+    fit_theme()
+    root.after(4000, follow_system)
 
     if initial:
         v_in.set(str(Path(initial).resolve()))
