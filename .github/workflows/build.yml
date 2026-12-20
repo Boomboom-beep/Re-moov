@@ -1,0 +1,73 @@
+name: Build
+
+# Builds the single-file app with PyInstaller on Windows and Linux (a PyInstaller build only runs on the system
+# it was built on). Run it by hand from the Actions tab to get the files as artifacts, or push a tag such as v1.0.0
+# to also publish them as a GitHub release.
+on:
+  workflow_dispatch:
+  pull_request:                   # a pull request builds both files too, so a broken build shows up before the merge
+    branches: [main]
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            sep: ";"
+            asset: Re-moov-windows.exe
+          - os: ubuntu-22.04          # an older Linux, so the binary also runs on older distributions
+            sep: ":"
+            asset: Re-moov-linux.tar.gz
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tk for the window (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk
+      - name: Install
+        run: python -m pip install -r requirements-gui.txt pyinstaller
+      - name: Build
+        run: |
+          python -m PyInstaller --noconfirm --onefile --windowed --name Re-moov \
+            --icon Re-moov-Logo.ico \
+            --add-data "Re-moov-Logo.png${{ matrix.sep }}." --add-data "Re-moov-Logo.ico${{ matrix.sep }}." \
+            --collect-all customtkinter --collect-all tkinterdnd2 --collect-all imageio_ffmpeg \
+            --hidden-import darkdetect \
+            re-moov.py
+      - name: Name the file
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            mv dist/Re-moov.exe "${{ matrix.asset }}"
+          else
+            tar -czf "${{ matrix.asset }}" -C dist Re-moov
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" files/* --repo "${{ github.repository }}" --title "Re-moov ${{ github.ref_name }}" --generate-notes
