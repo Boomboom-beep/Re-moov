@@ -1007,7 +1007,7 @@ def run_salvage(src, out, fps_override, info, reference=None):
                                "re-run with --reference GOOD.mp4, a working video from the same camera/app")
         prefix = reference_params(reference, info["codec"])
         print("video has no SPS/PPS of its own; using the ones from the reference file")
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(**({"ignore_cleanup_errors": True} if sys.version_info >= (3, 10) else {})) as tmp:
         raw = Path(tmp) / ("video.h265" if info["codec"] == "hevc" else "video.h264")
         audio = Path(tmp) / "audio.adts"
         audio.touch()
@@ -1049,8 +1049,13 @@ def run_salvage(src, out, fps_override, info, reference=None):
         else:
             streams = [video_in]
         extra = {"tag:v": "hvc1"} if info["codec"] == "hevc" else {}   # the tag Apple players and browsers expect
-        (ffmpeg.output(*streams, str(out), c="copy", movflags="+faststart", **extra)
-               .overwrite_output().run(cmd=ffmpeg_binary(), quiet=True))
+        cmd = (ffmpeg.output(*streams, str(out), c="copy", movflags="+faststart", **extra)
+                     .overwrite_output().compile(cmd=ffmpeg_binary()))
+        # run it ourselves so that on Windows no console window flashes up (the app is started with pythonw)
+        flags = subprocess.CREATE_NO_WINDOW if sys.platform.startswith("win") else 0
+        proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, creationflags=flags)
+        if proc.returncode:
+            raise ffmpeg.Error("ffmpeg", proc.stdout, proc.stderr)
 
 
 def ffmpeg_binary():
@@ -1061,7 +1066,9 @@ def ffmpeg_binary():
         import imageio_ffmpeg
         return imageio_ffmpeg.get_ffmpeg_exe()
     except ImportError:
-        sys.exit("ffmpeg not found. Install it (CachyOS/Arch: sudo pacman -S ffmpeg).")
+        hint = ("pip install imageio-ffmpeg, or winget install ffmpeg" if sys.platform.startswith("win")
+                else "brew install ffmpeg" if sys.platform == "darwin" else "CachyOS/Arch: sudo pacman -S ffmpeg")
+        sys.exit(f"ffmpeg not found. Install it ({hint}).")
 
 
 # ---------------------------------------------------------------- main
@@ -1179,11 +1186,35 @@ def logo_image(size):
         return None
 
 
+def install_windows_entry():
+    """Windows: add 'Re-moov' to the 'Open with' list of video files (per user, in HKEY_CURRENT_USER, no admin needed)."""
+    import winreg
+    exe = Path(sys.executable)
+    exe = exe.with_name("pythonw.exe") if exe.with_name("pythonw.exe").exists() else exe     # pythonw: no console window
+    script = Path(__file__).resolve()
+    prog_id = "Re-moov.Video"
+    classes = r"Software\Classes"
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{classes}\{prog_id}") as k:
+        winreg.SetValueEx(k, "", 0, winreg.REG_SZ, "Re-moov")
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{classes}\{prog_id}\shell\open\command") as k:
+        winreg.SetValueEx(k, "", 0, winreg.REG_SZ, f'"{exe}" "{script}" "%1"')
+    for ext in (".mp4", ".m4v", ".mov"):
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{classes}\{ext}\OpenWithProgids") as k:
+            winreg.SetValueEx(k, prog_id, 0, winreg.REG_NONE, b"")
+    try:                                      # tell Explorer to re-read the associations
+        import ctypes
+        ctypes.windll.shell32.SHChangeNotify(0x08000000, 0, None, None)
+    except Exception:
+        pass
+    print("Installed. Right-click an MP4 > Open with > Choose another app > 'Re-moov'.")
+
+
 def install_desktop_entry():
-    """Linux: add 'Re-moov' to the 'Open with' menu of video files (~/.local/share/applications)."""
+    """Linux: add 'Re-moov' to the 'Open with' menu of video files (~/.local/share/applications). Windows: the registry."""
+    if sys.platform.startswith("win"):
+        return install_windows_entry()
     if not sys.platform.startswith("linux"):
-        sys.exit("--install-desktop is for Linux; on Windows use 'Open with > Choose another app' and pick this script "
-                 "via pythonw.exe, on macOS wrap it in Automator.")
+        sys.exit("--install-desktop is for Linux and Windows; on macOS wrap the script in Automator.")
     apps = Path.home() / ".local/share/applications"
     apps.mkdir(parents=True, exist_ok=True)
     entry = apps / "re-moov.desktop"
@@ -1682,7 +1713,7 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True, output=None, fps=N
                                   fg_color=PALETTE["track"])   # shown only while working (see start/finish):
     # an idle bar at 0 still draws a rounded blue cap at its left end
 
-    log = ctk.CTkTextbox(root, wrap="word", font=ctk.CTkFont(family="monospace", size=12), corner_radius=10,
+    log = ctk.CTkTextbox(root, wrap="word", font=ctk.CTkFont(family=("Consolas" if sys.platform.startswith("win") else "Menlo" if sys.platform == "darwin" else "monospace"), size=12), corner_radius=10,
                          fg_color=PALETTE["field"], border_color=PALETTE["field_border"], border_width=1)
     log.grid(row=3, column=0, sticky="nsew", padx=20, pady=8)
     log.configure(state="disabled")
@@ -1902,7 +1933,7 @@ def main():
     ap.add_argument("--cli", action="store_true", help="no window: print progress in the terminal (needs INPUT)")
     ap.add_argument("--open", action="store_true", help="with --cli: open the recovered file when done (the window does this by default)")
     ap.add_argument("--no-open", action="store_true", help="in the window: start with 'Open the file when done' unticked")
-    ap.add_argument("--install-desktop", action="store_true", help="Linux: add this tool to the 'Open with' menu, then exit")
+    ap.add_argument("--install-desktop", action="store_true", help="Linux/Windows: add this tool to the 'Open with' menu, then exit")
     args = ap.parse_args()
 
     if args.install_desktop:
@@ -1923,7 +1954,8 @@ def main():
             return 0
     if not args.input:
         sys.exit("--cli needs an input file.")
-    sys.stdout.reconfigure(line_buffering=True)
+    if sys.stdout is not None:
+        sys.stdout.reconfigure(line_buffering=True)
     try:
         result = recover(args.input, args.output, args.fps, args.reference, args.audio_rate, args.codec)
     except RecoverError as e:

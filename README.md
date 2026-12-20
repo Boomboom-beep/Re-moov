@@ -109,6 +109,25 @@ python re-moov.py --install-desktop
 
 ---
 
+## Windows
+
+Install Python 3 from [python.org](https://www.python.org/downloads/windows/) (it includes `tkinter`), then in a terminal inside the cloned folder:
+
+```bat
+py -m pip install -r requirements-gui.txt
+py re-moov.py
+```
+
+FFmpeg does not need installing separately: `imageio-ffmpeg` provides a copy. To add Re-moov to the right-click **Open with** list of `.mp4`, `.m4v` and `.mov` files (this edits your own user registry only, no admin needed):
+
+```bat
+py re-moov.py --install-desktop
+```
+
+Then right-click a video > **Open with** > **Choose another app** > **Re-moov**. Move the folder and you must run the command again.
+
+---
+
 ## Limitations
 
 * **Empty/zeroed files:** Pre-allocated or stalled downloads containing only zero bytes in `mdat` cannot be recovered.
