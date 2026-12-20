@@ -10,22 +10,26 @@
 
 ## Installation
 
-Install **Git** and **Python 3**, clone the project, and install its dependencies:
+Install **Git** and **Python 3**, clone the project, and choose the dependency set that matches how you plan to run the tool:
 
 ```bash
-git clone https://github.com/Boomboom-beep/Re-moov.git
+git clone https://github.com
 cd Re-moov
-pip install -r requirements.txt
 ```
 
-Or install only the core libraries manually:
+* **Full GUI + CLI install (recommended):**
+  ```bash
+  pip install -r requirements-gui.txt
+  ```
+* **Headless / CLI-only install:**
+  ```bash
+  pip install -r requirements-cli.txt
+  ```
 
-```bash
-pip install av ffmpeg-python imageio-ffmpeg customtkinter pillow tkinterdnd2
-```
+### What each file installs
 
-* `imageio-ffmpeg` provides a bundled FFmpeg binary if `ffmpeg` is missing from your `PATH`.
-* `customtkinter`, `pillow`, and `tkinterdnd2` are optional add-ons for the modern GUI theme, icon, and drag-and-drop; without them, the tool uses standard Tk or `--cli` mode.
+* **`requirements-cli.txt`** installs the core recovery dependencies: `av`, `ffmpeg-python`, and `imageio-ffmpeg` (which bundles an FFmpeg binary if `ffmpeg` is missing from your `PATH`).
+* **`requirements-gui.txt`** includes everything in `requirements-cli.txt` plus `customtkinter`, `pillow`, and `tkinterdnd2` for the modern GUI theme, icon, and drag-and-drop support. Without these add-ons, the tool falls back to standard Tk or `--cli` mode.
 
 ---
 
@@ -59,8 +63,8 @@ Running with a file path opens the window and immediately begins repair, outputt
 ## Requirements
 
 * **Python 3** and **FFmpeg** (on `PATH` or via `imageio-ffmpeg`)
-* **Core libraries:** `av`, `ffmpeg-python`, `imageio-ffmpeg`
-* **Optional GUI libraries:** `tkinter` (e.g., `sudo apt install python3-tk` on Debian/Ubuntu), `customtkinter`, `pillow`, and `tkinterdnd2`
+* **CLI / Core (`requirements-cli.txt`):** `av`, `ffmpeg-python`, `imageio-ffmpeg`
+* **GUI Add-ons (`requirements-gui.txt`):** `customtkinter`, `pillow`, `tkinterdnd2`, plus system `tkinter` (e.g., `sudo apt install python3-tk` on Debian/Ubuntu)
 
 ---
 
