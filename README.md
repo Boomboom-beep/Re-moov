@@ -13,7 +13,7 @@
 Install **Git** and **Python 3**, clone the project, and choose the dependency set that matches how you plan to run the tool:
 
 ```bash
-git clone https://github.com
+git clone https://github.com(https://github.com/Boomboom-beep/Re-moov/
 cd Re-moov
 ```
 
