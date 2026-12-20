@@ -1,0 +1,4 @@
+-r requirements-cli.txt
+customtkinter
+pillow
+tkinterdnd2
