@@ -109,6 +109,24 @@ python re-moov.py --install-desktop
 
 ---
 
+## Downloads
+
+Ready-made single-file builds (no Python needed) are on the [Releases page](https://github.com/Boomboom-beep/Re-moov/releases):
+
+* **Windows:** `Re-moov-windows.exe`. Double-click it, or run `Re-moov-windows.exe --install-desktop` once to add it to the **Open with** list. Windows SmartScreen or your antivirus may warn about an unsigned program the first time.
+* **Linux:** `Re-moov-linux.tar.gz`. Unpack it, then run `./Re-moov`. It needs your system's Tk library (`tk` / `python3-tk`).
+
+The first start is a little slow, because the program unpacks itself. The builds are made by the **Build** workflow (Actions tab), which runs PyInstaller; pushing a tag such as `v1.0.0` publishes a release. To build it yourself:
+
+```bash
+pip install -r requirements-gui.txt pyinstaller
+pyinstaller --onefile --windowed --name Re-moov --icon Re-moov-Logo.ico --add-data "Re-moov-Logo.png:." --add-data "Re-moov-Logo.ico:." --collect-all customtkinter --collect-all tkinterdnd2 --collect-all imageio_ffmpeg --hidden-import darkdetect re-moov.py
+```
+
+(On Windows write `;` instead of `:` inside `--add-data`.) The windowed build has no console, so for `--cli` use `python re-moov.py --cli ...` instead.
+
+---
+
 ## Windows
 
 Install Python 3 from [python.org](https://www.python.org/downloads/windows/) (it includes `tkinter`), then in a terminal inside the cloned folder:

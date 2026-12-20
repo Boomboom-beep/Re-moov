@@ -1141,6 +1141,7 @@ def open_file(path):
                          stderr=subprocess.DEVNULL, start_new_session=True)
 
 
+FROZEN = getattr(sys, "frozen", False)      # True in the PyInstaller build (its data files sit next to __file__)
 LOGO_NAME = "Re-moov-Logo.png"
 LOGO_ICO = "Re-moov-Logo.ico"      # Windows wants an .ico for the title bar, taskbar and the Open with entry
 
@@ -1203,6 +1204,7 @@ def install_windows_entry():
     exe = Path(sys.executable)
     exe = exe.with_name("pythonw.exe") if exe.with_name("pythonw.exe").exists() else exe     # pythonw: no console window
     script = Path(__file__).resolve()
+    launch = f'"{sys.executable}"' if FROZEN else f'"{exe}" "{script}"'      # the built .exe is the program itself
     prog_id = "Re-moov.Video"
     classes = r"Software\Classes"
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{classes}\{prog_id}") as k:
@@ -1215,7 +1217,7 @@ def install_windows_entry():
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{classes}\{prog_id}\DefaultIcon") as k:
             winreg.SetValueEx(k, "", 0, winreg.REG_SZ, str(home / "Re-moov.ico"))
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{classes}\{prog_id}\shell\open\command") as k:
-        winreg.SetValueEx(k, "", 0, winreg.REG_SZ, f'"{exe}" "{script}" "%1"')
+        winreg.SetValueEx(k, "", 0, winreg.REG_SZ, f'{launch} "%1"')
     for ext in (".mp4", ".m4v", ".mov"):
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{classes}\{ext}\OpenWithProgids") as k:
             winreg.SetValueEx(k, prog_id, 0, winreg.REG_NONE, b"")
@@ -1238,6 +1240,7 @@ def install_desktop_entry():
     entry = apps / "re-moov.desktop"
     (apps / "recover-mp4.desktop").unlink(missing_ok=True)       # the entry from before the rename, so the menu has one item
     exe, script = sys.executable, Path(__file__).resolve()
+    launch = f'"{exe}"' if FROZEN else f'"{exe}" "{script}"'               # the built binary is the program itself
     icon_line, logo = "", logo_path()
     if logo:                                  # copied out of the repository so the icon survives moving it
         icons = Path.home() / ".local/share/icons"
@@ -1246,7 +1249,7 @@ def install_desktop_entry():
         icon_line = f"Icon={icons / 're-moov.png'}\n"
     entry.write_text(
         "[Desktop Entry]\nType=Application\nName=Re-moov\nComment=Rebuild an MP4 whose moov atom is missing\n"
-        f'Exec="{exe}" "{script}" %f\nTerminal=false\nCategories=AudioVideo;Video;\n{icon_line}'
+        f'Exec={launch} %f\nTerminal=false\nCategories=AudioVideo;Video;\n{icon_line}'
         "MimeType=video/mp4;video/x-m4v;application/octet-stream;\nNoDisplay=false\n")
     if shutil.which("update-desktop-database"):
         subprocess.run(["update-desktop-database", str(apps)], check=False)
