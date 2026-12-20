@@ -4,7 +4,7 @@
 
 # Re-moov
 
-**Re-moov** fixes unplayable MP4 videos that are missing their `moov` index atom. It reconstructs the index from the intact media stream and writes a new file, keeping your original video untouched in a single script (`re-moov.py`).
+**Re-moov** fixes unplayable MP4 videos that are missing their `moov` index atom. It reconstructs the index from the intact media stream and writes a new file, keeping your original video untouched with the launcher script `re-moov.py`.
 
 <p align="center">
   <img src="GUI.png" alt="Re-moov GUI" width="600" />
@@ -51,6 +51,21 @@ python re-moov.py broken.mp4
 ```
 
 Running with a file path opens the window and immediately begins repair, outputting `broken_recovered.mp4` in the same folder. Launching `python re-moov.py` alone lets you pick or drop a video interactively.
+
+---
+
+## Project layout
+
+| File | What it holds |
+| --- | --- |
+| `re-moov.py` | The launcher you run. It only calls `re_moov_cli.main()`. |
+| `re_moov_core.py` | The recovery itself (no window, no command line): box scanning, H.264/H.265 and AAC detection, rebuild, verification, and the "Open with" setup. |
+| `re_moov_gui.py` | The window (customtkinter, with a plain-Tk fallback), dialogs, theme and drag and drop. |
+| `re_moov_cli.py` | The command-line options and the entry point that starts the window or the terminal mode. |
+
+The three modules use underscores because Python cannot import a file name with a hyphen. Keep all four files in one folder. A command-line-only install does not load `re_moov_gui.py`, so it does not need `customtkinter`.
+
+To use the recovery from your own Python code: `from re_moov_core import recover`.
 
 ---
 
