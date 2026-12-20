@@ -1,3 +1,0 @@
-av
-ffmpeg-python
-imageio-ffmpeg

@@ -9,22 +9,13 @@ The tool is a single Python script: `re-moov.py`.
 
 ## Installation
 
-You need Git and Python 3. Clone the repository, then install one of the two requirement sets:
+You need Git and Python 3. Clone the repository, then install the Python packages:
 
 ```bash
 git clone https://github.com/Boomboom-beep/Re-moov.git
 cd Re-moov
+pip install av ffmpeg-python imageio-ffmpeg
 ```
-
-Choose one:
-
-```bash
-pip install -r requirements-cli.txt   # command-line only
-pip install -r requirements-gui.txt   # command-line and window mode
-```
-
-* **`requirements-cli.txt`** installs `av`, `ffmpeg-python` and `imageio-ffmpeg`. Use it if you only run `--cli`.
-* **`requirements-gui.txt`** includes everything in the CLI file and adds `customtkinter` for the window. Use it for the default GUI mode.
 
 `imageio-ffmpeg` is optional if FFmpeg is already installed on your system.
 If it is not, it provides a bundled copy.
@@ -35,8 +26,8 @@ If it is not, it provides a bundled copy.
 python re-moov.py broken.mp4
 ```
 
-This opens a window (install `requirements-gui.txt` first). Pick the file, and
-the recovered video is saved next to the original as `broken_recovered.mp4`.
+This opens a window. Pick the file, and the recovered video is saved next to
+the original as `broken_recovered.mp4`.
 
 ## Supported Media
 * **Video:** H.264 or H.265 (HEVC), using length-prefixed (AVCC/HVCC) or Annex B start codes.
@@ -53,11 +44,14 @@ the recovered video is saved next to the original as `broken_recovered.mp4`.
 
 ## Requirements
 * **Python 3**
-* **FFmpeg** installed on your system `PATH` (or via `imageio-ffmpeg`, included in both requirement files)
-* **Python packages:** install with `requirements-cli.txt` or `requirements-gui.txt` (see Installation)
-* **GUI dependencies (window mode only):**
-  * `tkinter` is a system package, not a pip package. It is usually included with Python; on Linux install it via your package manager, e.g. `sudo apt install python3-tk` or `sudo pacman -S tk`.
-  * `customtkinter` is installed by `requirements-gui.txt`.
+* **FFmpeg** installed on your system `PATH` (or via `imageio-ffmpeg`)
+* **Python packages:**
+  ```bash
+  pip install av ffmpeg-python imageio-ffmpeg
+  ```
+* **GUI dependencies (optional, for window mode):**
+  * `tkinter` (usually included with Python; on Linux install via your package manager, e.g. `sudo apt install python3-tk` or `sudo pacman -S tk`)
+  * `customtkinter` *(optional, for a modern themed window)*: `pip install customtkinter`
 
 ## Usage
 
