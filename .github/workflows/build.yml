@@ -5,6 +5,8 @@ name: Build
 # to also publish them as a GitHub release.
 on:
   workflow_dispatch:
+  pull_request:                   # a pull request builds both files too, so a broken build shows up before the merge
+    branches: [main]
   push:
     tags: ["v*"]
 
