@@ -1141,12 +1141,16 @@ def open_file(path):
                          stderr=subprocess.DEVNULL, start_new_session=True)
 
 
-LOGO_NAME = "Re-moov Logo.png"
+LOGO_NAME = "Re-moov-Logo.png"
+LOGO_ICO = "Re-moov-Logo.ico"      # Windows wants an .ico for the title bar, taskbar and the Open with entry
 
 
 def logo_path():
     """The app logo, kept next to this script in the repository, or None if it is not there."""
-    p = Path(__file__).resolve().with_name(LOGO_NAME)
+    here = Path(__file__).resolve()
+    if sys.platform.startswith("win") and here.with_name(LOGO_ICO).is_file():
+        return here.with_name(LOGO_ICO)
+    p = here.with_name(LOGO_NAME)
     return p if p.is_file() else None
 
 
@@ -1156,6 +1160,13 @@ def set_window_icon(root):
     if not p:
         return
     import tkinter as tk
+    if p.suffix == ".ico":                                     # Windows: Tk takes the .ico directly
+        try:
+            root.iconbitmap(str(p))
+            root.after(300, lambda: root.iconbitmap(str(p)))   # customtkinter swaps in its own icon just after start
+            return
+        except tk.TclError:
+            pass                                               # fall through: Pillow can read the .ico as well
     icon = None
     try:
         from PIL import Image, ImageTk
@@ -1196,6 +1207,13 @@ def install_windows_entry():
     classes = r"Software\Classes"
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{classes}\{prog_id}") as k:
         winreg.SetValueEx(k, "", 0, winreg.REG_SZ, "Re-moov")
+    logo = logo_path()
+    if logo and logo.suffix == ".ico":        # copied out of the repository so the icon survives moving it
+        home = Path(os.environ.get("APPDATA", Path.home())) / "Re-moov"
+        home.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(logo, home / "Re-moov.ico")
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{classes}\{prog_id}\DefaultIcon") as k:
+            winreg.SetValueEx(k, "", 0, winreg.REG_SZ, str(home / "Re-moov.ico"))
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{classes}\{prog_id}\shell\open\command") as k:
         winreg.SetValueEx(k, "", 0, winreg.REG_SZ, f'"{exe}" "{script}" "%1"')
     for ext in (".mp4", ".m4v", ".mov"):
