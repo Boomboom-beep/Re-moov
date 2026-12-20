@@ -1,0 +1,12 @@
+# Core video/audio probing and remuxing (required)
+av
+ffmpeg-python
+
+# Optional: bundled FFmpeg binary fallback if ffmpeg is not on PATH
+imageio-ffmpeg
+
+# Optional: modern GUI, logo rendering, drag-and-drop, and system theme detection
+customtkinter
+Pillow
+tkinterdnd2
+darkdetect
