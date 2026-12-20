@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Re-moov%20Logo.png" alt="Re-moov Logo" width="120" />
+  <img src="Re-moov-Logo.png" alt="Re-moov Logo" width="120" />
 </p>
 
 # Re-moov
