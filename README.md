@@ -115,6 +115,7 @@ Ready-made single-file builds (no Python needed) are on the [Releases page](http
 
 * **Windows:** `Re-moov-windows.exe`. Double-click it, or run `Re-moov-windows.exe --install-desktop` once to add it to the **Open with** list. Windows SmartScreen or your antivirus may warn about an unsigned program the first time.
 * **Linux:** `Re-moov-linux.tar.gz`. Unpack it, then run `./Re-moov`. It needs your system's Tk library (`tk` / `python3-tk`).
+* **macOS (Apple Silicon):** `Re-moov-macos.zip`. Unzip it and drag `Re-moov.app` to Applications. The app is not signed or notarized, so the first time use right-click > **Open**, or run `xattr -dr com.apple.quarantine Re-moov.app`. Pick or drag a file into the window; Finder's **Open with** is not wired up.
 
 The first start is a little slow, because the program unpacks itself. The builds are made by the **Build** workflow (Actions tab), which runs PyInstaller; pushing a tag such as `v1.0.0` publishes a release. To build it yourself:
 
@@ -123,7 +124,7 @@ pip install -r requirements-gui.txt pyinstaller
 pyinstaller --onefile --windowed --name Re-moov --icon Re-moov-Logo.ico --add-data "Re-moov-Logo.png:." --add-data "Re-moov-Logo.ico:." --collect-all customtkinter --collect-all tkinterdnd2 --collect-all imageio_ffmpeg --hidden-import darkdetect re-moov.py
 ```
 
-(On Windows write `;` instead of `:` inside `--add-data`.) The windowed build has no console, so for `--cli` use `python re-moov.py --cli ...` instead.
+(On Windows write `;` instead of `:` inside `--add-data`. On macOS use `--onedir` instead of `--onefile` and `--icon` with an `.icns` file, which gives `dist/Re-moov.app`.) The windowed build has no console, so for `--cli` use `python re-moov.py --cli ...` instead.
 
 ---
 
