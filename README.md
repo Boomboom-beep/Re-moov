@@ -115,7 +115,7 @@ Ready-made single-file builds (no Python needed) are on the [Releases page](http
 
 * **Windows:** `Re-moov-windows.exe`. Double-click it, or run `Re-moov-windows.exe --install-desktop` once to add it to the **Open with** list. Windows SmartScreen or your antivirus may warn about an unsigned program the first time.
 * **Linux:** `Re-moov-linux.tar.gz`. Unpack it, then run `./Re-moov`. It needs your system's Tk library (`tk` / `python3-tk`).
-* **macOS (Apple Silicon):** `Re-moov-macos.zip`. Unzip it and drag `Re-moov.app` to Applications. The app is not signed or notarized, so the first time use right-click > **Open**, or run `xattr -dr com.apple.quarantine Re-moov.app`. Pick or drag a file into the window; Finder's **Open with** is not wired up.
+* **macOS:** `Re-moov-macos-apple-silicon.zip` for M1 and newer Macs, `Re-moov-macos-intel.zip` for Intel Macs (Apple menu > About This Mac says which you have). Unzip it and drag `Re-moov.app` to Applications. The app is not signed or notarized, so the first time use right-click > **Open**, or run `xattr -dr com.apple.quarantine Re-moov.app`. Pick or drag a file into the window; Finder's **Open with** is not wired up.
 
 The first start is a little slow, because the program unpacks itself. The builds are made by the **Build** workflow (Actions tab), which runs PyInstaller; pushing a tag such as `v1.0.0` publishes a release. To build it yourself:
 

@@ -24,7 +24,10 @@ jobs:
             asset: Re-moov-linux.tar.gz
           - os: macos-latest          # Apple Silicon; the result is a Re-moov.app, zipped
             sep: ":"
-            asset: Re-moov-macos.zip
+            asset: Re-moov-macos-apple-silicon.zip
+          - os: macos-15-intel        # Intel Macs need a build made on an Intel runner
+            sep: ":"
+            asset: Re-moov-macos-intel.zip
     runs-on: ${{ matrix.os }}
     defaults:
       run:
