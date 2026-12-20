@@ -6,16 +6,22 @@
 
 **Re-moov** fixes unplayable MP4 videos that are missing their `moov` index atom. It reconstructs the index from the intact media stream and writes a new file, keeping your original video untouched in a single script (`re-moov.py`).
 
+<p align="center">
+  <img src="GUI.png" alt="Re-moov GUI" width="600" />
+</p>
+
 ---
 
 ## Installation
 
-Install **Git** and **Python 3**, clone the project, and choose the dependency set that matches how you plan to run the tool:
+You need **Git** and **Python 3**.
 
 ```bash
-git clone https://github.com(https://github.com/Boomboom-beep/Re-moov/
+git clone https://github.com/Boomboom-beep/Re-moov.git
 cd Re-moov
 ```
+
+Then install the dependency set that matches how you plan to run the tool:
 
 * **Full GUI + CLI install (recommended):**
   ```bash
@@ -30,6 +36,11 @@ cd Re-moov
 
 * **`requirements-cli.txt`** installs the core recovery dependencies: `av`, `ffmpeg-python`, and `imageio-ffmpeg` (which bundles an FFmpeg binary if `ffmpeg` is missing from your `PATH`).
 * **`requirements-gui.txt`** includes everything in `requirements-cli.txt` plus `customtkinter`, `pillow`, and `tkinterdnd2` for the modern GUI theme, icon, and drag-and-drop support. Without these add-ons, the tool falls back to standard Tk or `--cli` mode.
+
+### System requirements
+
+* **Python 3** and **FFmpeg** (on `PATH`, or provided by `imageio-ffmpeg`)
+* **`tkinter`** is a system package, not a pip package, and is needed for the GUI. It is usually included with Python. On Debian/Ubuntu install it with `sudo apt install python3-tk`.
 
 ---
 
@@ -57,14 +68,6 @@ Running with a file path opens the window and immediately begins repair, outputt
 3. **Integrity Check:** Runs a verification decode pass with PyAV before completing.
 
 > **Note:** Your source file is never altered; output defaults to `INPUT_recovered.mp4`.
-
----
-
-## Requirements
-
-* **Python 3** and **FFmpeg** (on `PATH` or via `imageio-ffmpeg`)
-* **CLI / Core (`requirements-cli.txt`):** `av`, `ffmpeg-python`, `imageio-ffmpeg`
-* **GUI Add-ons (`requirements-gui.txt`):** `customtkinter`, `pillow`, `tkinterdnd2`, plus system `tkinter` (e.g., `sudo apt install python3-tk` on Debian/Ubuntu)
 
 ---
 
@@ -110,3 +113,9 @@ python re-moov.py --install-desktop
 
 * **Empty/zeroed files:** Pre-allocated or stalled downloads containing only zero bytes in `mdat` cannot be recovered.
 * **Unsupported audio:** PCM, MP3, and AC-3 audio tracks are bypassed while recovering the video stream.
+
+---
+
+## License
+
+This application follows MIT licensing. More information can be found in the [LICENSE](LICENSE) file in the GitHub repository.
