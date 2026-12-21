@@ -1,11 +1,11 @@
-"""Re-moov window: customtkinter (or plain Tk as a fallback) around the recovery in re_moov_core.py."""
+"""PyMoov window: customtkinter (or plain Tk as a fallback) around the recovery in pymoov_core.py."""
 import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-from re_moov_core import NeedsReference, RATES, RecoverError, logo_path, open_file, recover
+from pymoov_core import NeedsReference, RATES, RecoverError, logo_path, open_file, recover
 
 
 def set_window_icon(root):
@@ -244,7 +244,7 @@ def run_gui_basic(initial=None, reference=None, auto_open=True):
     from tkinter import filedialog, messagebox, ttk
 
     root = tk.Tk()
-    root.title("Re-moov")
+    root.title("PyMoov")
     set_window_icon(root)
     root.geometry("760x480")
     root.columnconfigure(1, weight=1)
@@ -396,7 +396,7 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True, output=None, fps=N
     ctk.set_default_color_theme("blue")
     root, DND_FILES = make_ctk_root(ctk)
     root.configure(fg_color=PALETTE["window"])
-    root.title("Re-moov")
+    root.title("PyMoov")
     set_window_icon(root)
     root.geometry("820x560")
     root.minsize(640, 420)
@@ -418,7 +418,7 @@ def run_gui_ctk(initial=None, reference=None, auto_open=True, output=None, fps=N
         ctk.CTkLabel(head, text="", image=logo).grid(row=0, column=0, sticky="w", padx=(0, 14))
     texts = ctk.CTkFrame(head, fg_color="transparent")
     texts.grid(row=0, column=1, sticky="ew")
-    ctk.CTkLabel(texts, text="Re-moov", font=ctk.CTkFont(size=24, weight="bold")).pack(anchor="w")
+    ctk.CTkLabel(texts, text="PyMoov", font=ctk.CTkFont(size=24, weight="bold")).pack(anchor="w")
     subtitle = ctk.CTkLabel(texts, text="Rebuilds a video whose moov atom is missing (H.264 or H.265, with AAC audio).",
                             text_color=("gray35", "gray65"), justify="left", anchor="w")
     subtitle.pack(anchor="w", fill="x")

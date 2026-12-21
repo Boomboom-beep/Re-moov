@@ -18,16 +18,16 @@ jobs:
         include:
           - os: windows-latest
             sep: ";"
-            asset: Re-moov-windows.exe
+            asset: PyMoov-windows.exe
           - os: ubuntu-22.04          # an older Linux, so the binary also runs on older distributions
             sep: ":"
-            asset: Re-moov-linux.tar.gz
-          - os: macos-latest          # Apple Silicon; the result is a Re-moov.app, zipped
+            asset: PyMoov-linux.tar.gz
+          - os: macos-latest          # Apple Silicon; the result is a PyMoov.app, zipped
             sep: ":"
-            asset: Re-moov-macos-apple-silicon.zip
+            asset: PyMoov-macos-apple-silicon.zip
           - os: macos-15-intel        # Intel Macs need a build made on an Intel runner
             sep: ":"
-            asset: Re-moov-macos-intel.zip
+            asset: PyMoov-macos-intel.zip
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -45,38 +45,38 @@ jobs:
       - name: Make the macOS icon (.icns from the PNG)
         if: runner.os == 'macOS'
         run: |
-          mkdir Re-moov.iconset
+          mkdir PyMoov.iconset
           for s in 16 32 128 256 512; do
-            sips -z $s $s Re-moov-Logo.png --out Re-moov.iconset/icon_${s}x${s}.png
-            sips -z $((s*2)) $((s*2)) Re-moov-Logo.png --out Re-moov.iconset/icon_${s}x${s}@2x.png
+            sips -z $s $s PyMoov-Logo.png --out PyMoov.iconset/icon_${s}x${s}.png
+            sips -z $((s*2)) $((s*2)) PyMoov-Logo.png --out PyMoov.iconset/icon_${s}x${s}@2x.png
           done
-          iconutil -c icns Re-moov.iconset -o Re-moov.icns
+          iconutil -c icns PyMoov.iconset -o PyMoov.icns
       - name: Build (macOS, a .app folder)
         if: runner.os == 'macOS'
         run: |
-          python -m PyInstaller --noconfirm --onedir --windowed --name Re-moov \
-            --icon Re-moov.icns --osx-bundle-identifier io.github.boomboom-beep.re-moov \
-            --add-data "Re-moov-Logo.png${{ matrix.sep }}." --add-data "Re-moov-Logo.ico${{ matrix.sep }}." \
+          python -m PyInstaller --noconfirm --onedir --windowed --name PyMoov \
+            --icon PyMoov.icns --osx-bundle-identifier io.github.boomboom-beep.pymoov \
+            --add-data "PyMoov-Logo.png${{ matrix.sep }}." --add-data "PyMoov-Logo.ico${{ matrix.sep }}." \
             --collect-all customtkinter --collect-all tkinterdnd2 --collect-all imageio_ffmpeg \
             --hidden-import darkdetect \
-            re-moov.py
+            pymoov.py
       - name: Build (Windows and Linux, one file)
         if: runner.os != 'macOS'
         run: |
-          python -m PyInstaller --noconfirm --onefile --windowed --name Re-moov \
-            --icon Re-moov-Logo.ico \
-            --add-data "Re-moov-Logo.png${{ matrix.sep }}." --add-data "Re-moov-Logo.ico${{ matrix.sep }}." \
+          python -m PyInstaller --noconfirm --onefile --windowed --name PyMoov \
+            --icon PyMoov-Logo.ico \
+            --add-data "PyMoov-Logo.png${{ matrix.sep }}." --add-data "PyMoov-Logo.ico${{ matrix.sep }}." \
             --collect-all customtkinter --collect-all tkinterdnd2 --collect-all imageio_ffmpeg \
             --hidden-import darkdetect \
-            re-moov.py
+            pymoov.py
       - name: Name the file
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then
-            mv dist/Re-moov.exe "${{ matrix.asset }}"
+            mv dist/PyMoov.exe "${{ matrix.asset }}"
           elif [ "$RUNNER_OS" = "macOS" ]; then
-            ditto -c -k --keepParent dist/Re-moov.app "${{ matrix.asset }}"
+            ditto -c -k --keepParent dist/PyMoov.app "${{ matrix.asset }}"
           else
-            tar -czf "${{ matrix.asset }}" -C dist Re-moov
+            tar -czf "${{ matrix.asset }}" -C dist PyMoov
           fi
       - uses: actions/upload-artifact@v4
         with:
@@ -97,4 +97,4 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" files/* --repo "${{ github.repository }}" --title "Re-moov ${{ github.ref_name }}" --generate-notes
+        run: gh release create "${{ github.ref_name }}" files/* --repo "${{ github.repository }}" --title "PyMoov ${{ github.ref_name }}" --generate-notes

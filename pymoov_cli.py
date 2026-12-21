@@ -5,7 +5,7 @@ See README.md for supported formats, recovery details, and usage examples."""
 import argparse
 import sys
 
-from re_moov_core import RecoverError, install_desktop_entry, open_file, recover
+from pymoov_core import RecoverError, install_desktop_entry, open_file, recover
 
 
 def main():
@@ -34,11 +34,11 @@ def main():
         except ImportError:
             if not args.input:
                 sys.exit("tkinter is not installed, so there is no window. Install it (CachyOS/Arch: sudo pacman -S tk; "
-                         "Debian/Ubuntu: sudo apt install python3-tk) or run: re-moov.py --cli FILE")
+                         "Debian/Ubuntu: sudo apt install python3-tk) or run: pymoov.py --cli FILE")
             print("tkinter is not installed (CachyOS/Arch: sudo pacman -S tk); running in the terminal instead.")
             args.cli, args.open = True, True
         else:
-            from re_moov_gui import run_gui   # only the window needs customtkinter, so --cli works without it
+            from pymoov_gui import run_gui   # only the window needs customtkinter, so --cli works without it
             run_gui(args.input, args.reference, auto_open=not args.no_open, output=args.output, fps=args.fps,
                     rate=args.audio_rate, codec=args.codec)
             return 0

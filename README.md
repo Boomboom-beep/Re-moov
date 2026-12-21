@@ -1,13 +1,13 @@
 <p align="center">
-  <img src="Re-moov-Logo.png" alt="Re-moov Logo" width="120" />
+  <img src="PyMoov-Logo.png" alt="PyMoov Logo" width="120" />
 </p>
 
-# Re-moov
+# PyMoov
 
-**Re-moov** fixes unplayable MP4 videos that are missing their `moov` index atom. It reconstructs the index from the intact media stream and writes a new file, keeping your original video untouched with the launcher script `re-moov.py`.
+**PyMoov** fixes unplayable MP4 videos that are missing their `moov` index atom. It reconstructs the index from the intact media stream and writes a new file, keeping your original video untouched with the launcher script `pymoov.py`.
 
 <p align="center">
-  <img src="GUI.png" alt="Re-moov GUI" width="600" />
+  <img src="GUI.png" alt="PyMoov GUI" width="600" />
 </p>
 
 ---
@@ -47,10 +47,10 @@ Then install the dependency set that matches how you plan to run the tool:
 ## Quick Start
 
 ```bash
-python re-moov.py broken.mp4
+python pymoov.py broken.mp4
 ```
 
-Running with a file path opens the window and immediately begins repair, outputting `broken_recovered.mp4` in the same folder. Launching `python re-moov.py` alone lets you pick or drop a video interactively.
+Running with a file path opens the window and immediately begins repair, outputting `broken_recovered.mp4` in the same folder. Launching `python pymoov.py` alone lets you pick or drop a video interactively.
 
 ---
 
@@ -58,14 +58,14 @@ Running with a file path opens the window and immediately begins repair, outputt
 
 | File | What it holds |
 | --- | --- |
-| `re-moov.py` | The launcher you run. It only calls `re_moov_cli.main()`. |
-| `re_moov_core.py` | The recovery itself (no window, no command line): box scanning, H.264/H.265 and AAC detection, rebuild, verification, and the "Open with" setup. |
-| `re_moov_gui.py` | The window (customtkinter, with a plain-Tk fallback), dialogs, theme and drag and drop. |
-| `re_moov_cli.py` | The command-line options and the entry point that starts the window or the terminal mode. |
+| `pymoov.py` | The launcher you run. It only calls `pymoov_cli.main()`. |
+| `pymoov_core.py` | The recovery itself (no window, no command line): box scanning, H.264/H.265 and AAC detection, rebuild, verification, and the "Open with" setup. |
+| `pymoov_gui.py` | The window (customtkinter, with a plain-Tk fallback), dialogs, theme and drag and drop. |
+| `pymoov_cli.py` | The command-line options and the entry point that starts the window or the terminal mode. |
 
-The three modules use underscores because Python cannot import a file name with a hyphen. Keep all four files in one folder. A command-line-only install does not load `re_moov_gui.py`, so it does not need `customtkinter`.
+The three modules use underscores because Python cannot import a file name with a hyphen. Keep all four files in one folder. A command-line-only install does not load `pymoov_gui.py`, so it does not need `customtkinter`.
 
-To use the recovery from your own Python code: `from re_moov_core import recover`.
+To use the recovery from your own Python code: `from pymoov_core import recover`.
 
 ---
 
@@ -91,7 +91,7 @@ To use the recovery from your own Python code: `from re_moov_core import recover
 ### GUI Mode (Default)
 
 ```bash
-python re-moov.py [INPUT.mp4] [-o OUTPUT.mp4] [--reference GOOD_VIDEO] [--codec {h264,hevc}] [--audio-rate HZ] [--fps N] [--no-open]
+python pymoov.py [INPUT.mp4] [-o OUTPUT.mp4] [--reference GOOD_VIDEO] [--codec {h264,hevc}] [--audio-rate HZ] [--fps N] [--no-open]
 ```
 
 Opens the interface, repairs the file, and launches it in your default player unless `--no-open` is set. Any flags supplied on the command line pre-populate the **Advanced** panel.
@@ -99,7 +99,7 @@ Opens the interface, repairs the file, and launches it in your default player un
 ### CLI Mode
 
 ```bash
-python re-moov.py --cli INPUT.mp4 [-o OUTPUT.mp4] [--reference GOOD_VIDEO] [--codec {h264,hevc}] [--audio-rate HZ] [--fps N] [--open]
+python pymoov.py --cli INPUT.mp4 [-o OUTPUT.mp4] [--reference GOOD_VIDEO] [--codec {h264,hevc}] [--audio-rate HZ] [--fps N] [--open]
 ```
 
 ### Flags
@@ -116,10 +116,10 @@ python re-moov.py --cli INPUT.mp4 [-o OUTPUT.mp4] [--reference GOOD_VIDEO] [--co
 
 ## Linux Desktop Integration
 
-Register an **Open with > Re-moov** file manager shortcut:
+Register an **Open with > PyMoov** file manager shortcut:
 
 ```bash
-python re-moov.py --install-desktop
+python pymoov.py --install-desktop
 ```
 
 ---
@@ -128,18 +128,18 @@ python re-moov.py --install-desktop
 
 Ready-made single-file builds (no Python needed) are on the [Releases page](https://github.com/Boomboom-beep/Re-moov/releases):
 
-* **Windows:** `Re-moov-windows.exe`. Double-click it, or run `Re-moov-windows.exe --install-desktop` once to add it to the **Open with** list. Windows SmartScreen or your antivirus may warn about an unsigned program the first time.
-* **Linux:** `Re-moov-linux.tar.gz`. Unpack it, then run `./Re-moov`. It needs your system's Tk library (`tk` / `python3-tk`).
-* **macOS:** `Re-moov-macos-apple-silicon.zip` for M1 and newer Macs, `Re-moov-macos-intel.zip` for Intel Macs (Apple menu > About This Mac says which you have). Unzip it and drag `Re-moov.app` to Applications. The app is not signed or notarized, so the first time use right-click > **Open**, or run `xattr -dr com.apple.quarantine Re-moov.app`. Pick or drag a file into the window; Finder's **Open with** is not wired up.
+* **Windows:** `PyMoov-windows.exe`. Double-click it, or run `PyMoov-windows.exe --install-desktop` once to add it to the **Open with** list. Windows SmartScreen or your antivirus may warn about an unsigned program the first time.
+* **Linux:** `PyMoov-linux.tar.gz`. Unpack it, then run `./PyMoov`. It needs your system's Tk library (`tk` / `python3-tk`).
+* **macOS:** `PyMoov-macos-apple-silicon.zip` for M1 and newer Macs, `PyMoov-macos-intel.zip` for Intel Macs (Apple menu > About This Mac says which you have). Unzip it and drag `PyMoov.app` to Applications. The app is not signed or notarized, so the first time use right-click > **Open**, or run `xattr -dr com.apple.quarantine PyMoov.app`. Pick or drag a file into the window; Finder's **Open with** is not wired up.
 
 The first start is a little slow, because the program unpacks itself. The builds are made by the **Build** workflow (Actions tab), which runs PyInstaller; pushing a tag such as `v1.0.0` publishes a release. To build it yourself:
 
 ```bash
 pip install -r requirements-gui.txt pyinstaller
-pyinstaller --onefile --windowed --name Re-moov --icon Re-moov-Logo.ico --add-data "Re-moov-Logo.png:." --add-data "Re-moov-Logo.ico:." --collect-all customtkinter --collect-all tkinterdnd2 --collect-all imageio_ffmpeg --hidden-import darkdetect re-moov.py
+pyinstaller --onefile --windowed --name PyMoov --icon PyMoov-Logo.ico --add-data "PyMoov-Logo.png:." --add-data "PyMoov-Logo.ico:." --collect-all customtkinter --collect-all tkinterdnd2 --collect-all imageio_ffmpeg --hidden-import darkdetect pymoov.py
 ```
 
-(On Windows write `;` instead of `:` inside `--add-data`. On macOS use `--onedir` instead of `--onefile` and `--icon` with an `.icns` file, which gives `dist/Re-moov.app`.) The windowed build has no console, so for `--cli` use `python re-moov.py --cli ...` instead.
+(On Windows write `;` instead of `:` inside `--add-data`. On macOS use `--onedir` instead of `--onefile` and `--icon` with an `.icns` file, which gives `dist/PyMoov.app`.) The windowed build has no console, so for `--cli` use `python pymoov.py --cli ...` instead.
 
 ---
 
@@ -149,16 +149,16 @@ Install Python 3 from [python.org](https://www.python.org/downloads/windows/) (i
 
 ```bat
 py -m pip install -r requirements-gui.txt
-py re-moov.py
+py pymoov.py
 ```
 
-FFmpeg does not need installing separately: `imageio-ffmpeg` provides a copy. To add Re-moov to the right-click **Open with** list of `.mp4`, `.m4v` and `.mov` files (this edits your own user registry only, no admin needed):
+FFmpeg does not need installing separately: `imageio-ffmpeg` provides a copy. To add PyMoov to the right-click **Open with** list of `.mp4`, `.m4v` and `.mov` files (this edits your own user registry only, no admin needed):
 
 ```bat
-py re-moov.py --install-desktop
+py pymoov.py --install-desktop
 ```
 
-Then right-click a video > **Open with** > **Choose another app** > **Re-moov**. Move the folder and you must run the command again.
+Then right-click a video > **Open with** > **Choose another app** > **PyMoov**. Move the folder and you must run the command again.
 
 ---
 

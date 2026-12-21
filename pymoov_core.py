@@ -1,5 +1,5 @@
-"""Re-moov core: finds the media data in a broken MP4 and rebuilds a playable file from it (no window, no
-command line). Used by re_moov_gui.py and re_moov_cli.py; see README.md for the supported formats."""
+"""PyMoov core: finds the media data in a broken MP4 and rebuilds a playable file from it (no window, no
+command line). Used by pymoov_gui.py and pymoov_cli.py; see README.md for the supported formats."""
 import mmap
 import os
 import re
@@ -1150,10 +1150,10 @@ def open_file(path):
 FROZEN = getattr(sys, "frozen", False)      # True in the PyInstaller build (its data files sit next to __file__)
 
 
-LOGO_NAME = "Re-moov-Logo.png"
+LOGO_NAME = "PyMoov-Logo.png"
 
 
-LOGO_ICO = "Re-moov-Logo.ico"      # Windows wants an .ico for the title bar, taskbar and the Open with entry
+LOGO_ICO = "PyMoov-Logo.ico"      # Windows wants an .ico for the title bar, taskbar and the Open with entry
 
 
 def logo_path():
@@ -1166,23 +1166,23 @@ def logo_path():
 
 
 def install_windows_entry():
-    """Windows: add 'Re-moov' to the 'Open with' list of video files (per user, in HKEY_CURRENT_USER, no admin needed)."""
+    """Windows: add 'PyMoov' to the 'Open with' list of video files (per user, in HKEY_CURRENT_USER, no admin needed)."""
     import winreg
     exe = Path(sys.executable)
     exe = exe.with_name("pythonw.exe") if exe.with_name("pythonw.exe").exists() else exe     # pythonw: no console window
-    script = Path(__file__).resolve().with_name("re-moov.py")   # the launcher, not this module
+    script = Path(__file__).resolve().with_name("pymoov.py")   # the launcher, not this module
     launch = f'"{sys.executable}"' if FROZEN else f'"{exe}" "{script}"'      # the built .exe is the program itself
-    prog_id = "Re-moov.Video"
+    prog_id = "PyMoov.Video"
     classes = r"Software\Classes"
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{classes}\{prog_id}") as k:
-        winreg.SetValueEx(k, "", 0, winreg.REG_SZ, "Re-moov")
+        winreg.SetValueEx(k, "", 0, winreg.REG_SZ, "PyMoov")
     logo = logo_path()
     if logo and logo.suffix == ".ico":        # copied out of the repository so the icon survives moving it
-        home = Path(os.environ.get("APPDATA", Path.home())) / "Re-moov"
+        home = Path(os.environ.get("APPDATA", Path.home())) / "PyMoov"
         home.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(logo, home / "Re-moov.ico")
+        shutil.copyfile(logo, home / "PyMoov.ico")
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{classes}\{prog_id}\DefaultIcon") as k:
-            winreg.SetValueEx(k, "", 0, winreg.REG_SZ, str(home / "Re-moov.ico"))
+            winreg.SetValueEx(k, "", 0, winreg.REG_SZ, str(home / "PyMoov.ico"))
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{classes}\{prog_id}\shell\open\command") as k:
         winreg.SetValueEx(k, "", 0, winreg.REG_SZ, f'{launch} "%1"')
     for ext in (".mp4", ".m4v", ".mov"):
@@ -1193,31 +1193,32 @@ def install_windows_entry():
         ctypes.windll.shell32.SHChangeNotify(0x08000000, 0, None, None)
     except Exception:
         pass
-    print("Installed. Right-click an MP4 > Open with > Choose another app > 'Re-moov'.")
+    print("Installed. Right-click an MP4 > Open with > Choose another app > 'PyMoov'.")
 
 
 def install_desktop_entry():
-    """Linux: add 'Re-moov' to the 'Open with' menu of video files (~/.local/share/applications). Windows: the registry."""
+    """Linux: add 'PyMoov' to the 'Open with' menu of video files (~/.local/share/applications). Windows: the registry."""
     if sys.platform.startswith("win"):
         return install_windows_entry()
     if not sys.platform.startswith("linux"):
         sys.exit("--install-desktop is for Linux and Windows; on macOS wrap the script in Automator.")
     apps = Path.home() / ".local/share/applications"
     apps.mkdir(parents=True, exist_ok=True)
-    entry = apps / "re-moov.desktop"
+    entry = apps / "pymoov.desktop"
     (apps / "recover-mp4.desktop").unlink(missing_ok=True)       # the entry from before the rename, so the menu has one item
-    exe, script = sys.executable, Path(__file__).resolve().with_name("re-moov.py")   # the launcher
+    (apps / "re-moov.desktop").unlink(missing_ok=True)           # and the one from when the tool was called Re-moov
+    exe, script = sys.executable, Path(__file__).resolve().with_name("pymoov.py")   # the launcher
     launch = f'"{exe}"' if FROZEN else f'"{exe}" "{script}"'               # the built binary is the program itself
     icon_line, logo = "", logo_path()
     if logo:                                  # copied out of the repository so the icon survives moving it
         icons = Path.home() / ".local/share/icons"
         icons.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(logo, icons / "re-moov.png")
-        icon_line = f"Icon={icons / 're-moov.png'}\n"
+        shutil.copyfile(logo, icons / "pymoov.png")
+        icon_line = f"Icon={icons / 'pymoov.png'}\n"
     entry.write_text(
-        "[Desktop Entry]\nType=Application\nName=Re-moov\nComment=Rebuild an MP4 whose moov atom is missing\n"
+        "[Desktop Entry]\nType=Application\nName=PyMoov\nComment=Rebuild an MP4 whose moov atom is missing\n"
         f'Exec={launch} %f\nTerminal=false\nCategories=AudioVideo;Video;\n{icon_line}'
         "MimeType=video/mp4;video/x-m4v;application/octet-stream;\nNoDisplay=false\n")
     if shutil.which("update-desktop-database"):
         subprocess.run(["update-desktop-database", str(apps)], check=False)
-    print(f"Installed {entry}\nRight-click an MP4 > Open With > 'Re-moov'.")
+    print(f"Installed {entry}\nRight-click an MP4 > Open With > 'PyMoov'.")
