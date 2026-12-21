@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="PyMoov-Logo.png" alt="PyMoov Logo" width="120" />
+  <img src="pymoov/PyMoov-Logo.png" alt="PyMoov Logo" width="120" />
 </p>
 
 # PyMoov
@@ -24,7 +24,7 @@ The first start is a little slow, because the program unpacks itself. The builds
 
 ```bash
 pip install -r requirements-gui.txt pyinstaller
-pyinstaller --onefile --windowed --name PyMoov --icon PyMoov-Logo.ico --add-data "PyMoov-Logo.png:." --add-data "PyMoov-Logo.ico:." --collect-all customtkinter --collect-all tkinterdnd2 --collect-all imageio_ffmpeg --hidden-import darkdetect pymoov.py
+pyinstaller --onefile --windowed --name PyMoov --icon pymoov/PyMoov-Logo.ico --add-data "pymoov/PyMoov-Logo.png:pymoov" --add-data "pymoov/PyMoov-Logo.ico:pymoov" --collect-all customtkinter --collect-all tkinterdnd2 --collect-all imageio_ffmpeg --hidden-import darkdetect pymoov.py
 ```
 
 (On Windows write `;` instead of `:` inside `--add-data`. On macOS use `--onedir` instead of `--onefile` and `--icon` with an `.icns` file, which gives `dist/PyMoov.app`.) The windowed build has no console, so for `--cli` use `python pymoov.py --cli ...` instead.
@@ -51,6 +51,22 @@ Then install the dependency set that matches how you plan to run the tool:
   pip install -r requirements-cli.txt
   ```
 
+### Install as a package (pip)
+
+The file pyproject.toml makes PyMoov a normal Python package. From inside the `pymoov` folder:
+
+```bash
+pip install .          # command line only
+```
+
+Or with the window:
+
+```bash
+pip install '.[gui]'
+```
+
+This adds a `pymoov` command, for example `pymoov broken.mp4` or `pymoov --cli broken.mp4`. Anywhere below that says `python pymoov.py`, plain `pymoov` works too.
+
 ### Linux: virtual environment (recommended)
 
 On Linux, install PyMoov into a virtual environment so it doesn't mix with your system Python. Run these once inside the `pymoov` folder:
@@ -65,6 +81,7 @@ Activate it again (`source .venv/bin/activate`) in each new terminal before you 
 
 ### What each file installs
 
+* **`pyproject.toml`** lists the same dependencies as the two requirements files, so keep them in step.
 * **`requirements-cli.txt`** installs the core recovery dependencies: `av`, `ffmpeg-python`, and `imageio-ffmpeg` (which bundles an FFmpeg binary if `ffmpeg` is missing from your `PATH`).
 * **`requirements-gui.txt`** includes everything in `requirements-cli.txt` plus `customtkinter`, `pillow`, and `tkinterdnd2` for the modern GUI theme, icon, and drag-and-drop support. Without these add-ons, the tool falls back to standard Tk or `--cli` mode.
 
@@ -87,16 +104,18 @@ Running with a file path opens the window and immediately begins repair, outputt
 
 ## Project layout
 
-| File | What it holds |
+| Path | What it holds |
 | --- | --- |
-| `pymoov.py` | The launcher you run. It only calls `pymoov_cli.main()`. |
-| `pymoov_core.py` | The recovery itself (no window, no command line): box scanning, H.264/H.265 and AAC detection, rebuild, verification, and the "Open with" setup. |
-| `pymoov_gui.py` | The window (customtkinter, with a plain-Tk fallback), dialogs, theme and drag and drop. |
-| `pymoov_cli.py` | The command-line options and the entry point that starts the window or the terminal mode. |
+| `pymoov.py` | The launcher you run from a checkout. It only calls `pymoov.cli.main()`. |
+| `pymoov/core.py` | The recovery itself (no window, no command line): box scanning, H.264/H.265 and AAC detection, rebuild, verification, and the "Open with" setup. |
+| `pymoov/gui.py` | The window (customtkinter, with a plain-Tk fallback), dialogs, theme and drag and drop. |
+| `pymoov/cli.py` | The command-line options and the entry point that starts the window or the terminal mode. |
+| `pymoov/PyMoov-Logo.png`, `.ico` | The app logo, kept inside the package so pip installs it too. |
+| `pyproject.toml` | Package metadata, dependencies and the `pymoov` command. |
 
-The three modules use underscores because Python cannot import a file name with a hyphen. Keep all four files in one folder. A command-line-only install does not load `pymoov_gui.py`, so it does not need `customtkinter`.
+A command-line-only install does not load `pymoov/gui.py`, so it does not need `customtkinter`.
 
-To use the recovery from your own Python code: `from pymoov_core import recover`.
+To use the recovery from your own Python code: `from pymoov.core import recover`.
 
 ---
 

@@ -1,11 +1,11 @@
-"""PyMoov window: customtkinter (or plain Tk as a fallback) around the recovery in pymoov_core.py."""
+"""PyMoov window: customtkinter (or plain Tk as a fallback) around the recovery in core.py."""
 import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-from pymoov_core import NeedsReference, RATES, RecoverError, logo_path, open_file, recover
+from .core import NeedsReference, RATES, RecoverError, logo_path, open_file, recover
 
 
 def set_window_icon(root):

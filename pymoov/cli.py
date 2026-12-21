@@ -5,7 +5,7 @@ See README.md for supported formats, recovery details, and usage examples."""
 import argparse
 import sys
 
-from pymoov_core import RecoverError, install_desktop_entry, open_file, recover
+from .core import RecoverError, install_desktop_entry, open_file, recover
 
 
 def main():
@@ -38,7 +38,7 @@ def main():
             print("tkinter is not installed (CachyOS/Arch: sudo pacman -S tk); running in the terminal instead.")
             args.cli, args.open = True, True
         else:
-            from pymoov_gui import run_gui   # only the window needs customtkinter, so --cli works without it
+            from .gui import run_gui   # only the window needs customtkinter, so --cli works without it
             run_gui(args.input, args.reference, auto_open=not args.no_open, output=args.output, fps=args.fps,
                     rate=args.audio_rate, codec=args.codec)
             return 0
@@ -55,6 +55,3 @@ def main():
         open_file(result)
     return 0
 
-
-if __name__ == "__main__":
-    sys.exit(main())

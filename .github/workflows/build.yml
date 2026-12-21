@@ -47,8 +47,8 @@ jobs:
         run: |
           mkdir PyMoov.iconset
           for s in 16 32 128 256 512; do
-            sips -z $s $s PyMoov-Logo.png --out PyMoov.iconset/icon_${s}x${s}.png
-            sips -z $((s*2)) $((s*2)) PyMoov-Logo.png --out PyMoov.iconset/icon_${s}x${s}@2x.png
+            sips -z $s $s pymoov/PyMoov-Logo.png --out PyMoov.iconset/icon_${s}x${s}.png
+            sips -z $((s*2)) $((s*2)) pymoov/PyMoov-Logo.png --out PyMoov.iconset/icon_${s}x${s}@2x.png
           done
           iconutil -c icns PyMoov.iconset -o PyMoov.icns
       - name: Build (macOS, a .app folder)
@@ -56,7 +56,7 @@ jobs:
         run: |
           python -m PyInstaller --noconfirm --onedir --windowed --name PyMoov \
             --icon PyMoov.icns --osx-bundle-identifier io.github.boomboom-beep.pymoov \
-            --add-data "PyMoov-Logo.png${{ matrix.sep }}." --add-data "PyMoov-Logo.ico${{ matrix.sep }}." \
+            --add-data "pymoov/PyMoov-Logo.png${{ matrix.sep }}pymoov" --add-data "pymoov/PyMoov-Logo.ico${{ matrix.sep }}pymoov" \
             --collect-all customtkinter --collect-all tkinterdnd2 --collect-all imageio_ffmpeg \
             --hidden-import darkdetect \
             pymoov.py
@@ -64,8 +64,8 @@ jobs:
         if: runner.os != 'macOS'
         run: |
           python -m PyInstaller --noconfirm --onefile --windowed --name PyMoov \
-            --icon PyMoov-Logo.ico \
-            --add-data "PyMoov-Logo.png${{ matrix.sep }}." --add-data "PyMoov-Logo.ico${{ matrix.sep }}." \
+            --icon pymoov/PyMoov-Logo.ico \
+            --add-data "pymoov/PyMoov-Logo.png${{ matrix.sep }}pymoov" --add-data "pymoov/PyMoov-Logo.ico${{ matrix.sep }}pymoov" \
             --collect-all customtkinter --collect-all tkinterdnd2 --collect-all imageio_ffmpeg \
             --hidden-import darkdetect \
             pymoov.py
