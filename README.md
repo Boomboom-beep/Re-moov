@@ -12,13 +12,32 @@
 
 ---
 
+## Downloads
+
+Ready-made single-file builds (no Python needed) are on the [Releases page](https://github.com/Boomboom-beep/pymoov/releases):
+
+* **Windows:** `PyMoov-windows.exe`. Double-click it, or run `PyMoov-windows.exe --install-desktop` once to add it to the **Open with** list. Windows SmartScreen or your antivirus may warn about an unsigned program the first time.
+* **Linux:** `PyMoov-linux.tar.gz`. Unpack it, then run `./PyMoov`. It needs your system's Tk library (`tk` / `python3-tk`).
+* **macOS:** `PyMoov-macos-apple-silicon.zip` for M1 and newer Macs, `PyMoov-macos-intel.zip` for Intel Macs (Apple menu > About This Mac says which you have). Unzip it and drag `PyMoov.app` to Applications. The app is not signed or notarized, so the first time use right-click > **Open**, or run `xattr -dr com.apple.quarantine PyMoov.app`. Pick or drag a file into the window; Finder's **Open with** is not wired up.
+
+The first start is a little slow, because the program unpacks itself. The builds are made by the **Build** workflow (Actions tab), which runs PyInstaller; pushing a tag such as `v1.0.0` publishes a release. To build it yourself:
+
+```bash
+pip install -r requirements-gui.txt pyinstaller
+pyinstaller --onefile --windowed --name PyMoov --icon PyMoov-Logo.ico --add-data "PyMoov-Logo.png:." --add-data "PyMoov-Logo.ico:." --collect-all customtkinter --collect-all tkinterdnd2 --collect-all imageio_ffmpeg --hidden-import darkdetect pymoov.py
+```
+
+(On Windows write `;` instead of `:` inside `--add-data`. On macOS use `--onedir` instead of `--onefile` and `--icon` with an `.icns` file, which gives `dist/PyMoov.app`.) The windowed build has no console, so for `--cli` use `python pymoov.py --cli ...` instead.
+
+---
+
 ## Installation
 
 You need **Git** and **Python 3**.
 
 ```bash
-git clone https://github.com/Boomboom-beep/Re-moov.git
-cd Re-moov
+git clone https://github.com/Boomboom-beep/pymoov.git
+cd pymoov
 ```
 
 Then install the dependency set that matches how you plan to run the tool:
@@ -31,6 +50,18 @@ Then install the dependency set that matches how you plan to run the tool:
   ```bash
   pip install -r requirements-cli.txt
   ```
+
+### Linux: virtual environment (recommended)
+
+On Linux, install PyMoov into a virtual environment so it doesn't mix with your system Python. Run these once inside the `pymoov` folder:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-gui.txt
+```
+
+Activate it again (`source .venv/bin/activate`) in each new terminal before you run `python pymoov.py`. On Debian or Ubuntu, if `python3 -m venv` fails, install the module with `sudo apt install python3-venv`.
 
 ### What each file installs
 
@@ -121,25 +152,6 @@ Register an **Open with > PyMoov** file manager shortcut:
 ```bash
 python pymoov.py --install-desktop
 ```
-
----
-
-## Downloads
-
-Ready-made single-file builds (no Python needed) are on the [Releases page](https://github.com/Boomboom-beep/Re-moov/releases):
-
-* **Windows:** `PyMoov-windows.exe`. Double-click it, or run `PyMoov-windows.exe --install-desktop` once to add it to the **Open with** list. Windows SmartScreen or your antivirus may warn about an unsigned program the first time.
-* **Linux:** `PyMoov-linux.tar.gz`. Unpack it, then run `./PyMoov`. It needs your system's Tk library (`tk` / `python3-tk`).
-* **macOS:** `PyMoov-macos-apple-silicon.zip` for M1 and newer Macs, `PyMoov-macos-intel.zip` for Intel Macs (Apple menu > About This Mac says which you have). Unzip it and drag `PyMoov.app` to Applications. The app is not signed or notarized, so the first time use right-click > **Open**, or run `xattr -dr com.apple.quarantine PyMoov.app`. Pick or drag a file into the window; Finder's **Open with** is not wired up.
-
-The first start is a little slow, because the program unpacks itself. The builds are made by the **Build** workflow (Actions tab), which runs PyInstaller; pushing a tag such as `v1.0.0` publishes a release. To build it yourself:
-
-```bash
-pip install -r requirements-gui.txt pyinstaller
-pyinstaller --onefile --windowed --name PyMoov --icon PyMoov-Logo.ico --add-data "PyMoov-Logo.png:." --add-data "PyMoov-Logo.ico:." --collect-all customtkinter --collect-all tkinterdnd2 --collect-all imageio_ffmpeg --hidden-import darkdetect pymoov.py
-```
-
-(On Windows write `;` instead of `:` inside `--add-data`. On macOS use `--onedir` instead of `--onefile` and `--icon` with an `.icns` file, which gives `dist/PyMoov.app`.) The windowed build has no console, so for `--cli` use `python pymoov.py --cli ...` instead.
 
 ---
 
