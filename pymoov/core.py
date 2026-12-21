@@ -1,5 +1,5 @@
 """PyMoov core: finds the media data in a broken MP4 and rebuilds a playable file from it (no window, no
-command line). Used by pymoov_gui.py and pymoov_cli.py; see README.md for the supported formats."""
+command line). Used by gui.py and cli.py; see README.md for the supported formats."""
 import mmap
 import os
 import re
@@ -1157,7 +1157,7 @@ LOGO_ICO = "PyMoov-Logo.ico"      # Windows wants an .ico for the title bar, tas
 
 
 def logo_path():
-    """The app logo, kept next to this script in the repository, or None if it is not there."""
+    """The app logo, kept inside the pymoov package folder, or None if it is not there."""
     here = Path(__file__).resolve()
     if sys.platform.startswith("win") and here.with_name(LOGO_ICO).is_file():
         return here.with_name(LOGO_ICO)
@@ -1165,13 +1165,19 @@ def logo_path():
     return p if p.is_file() else None
 
 
+def script_args():
+    """What follows the Python interpreter on an 'Open with' command line: the launcher pymoov.py when it sits next to
+    the package (a checkout of the repository), else `-m pymoov` (after pip install)."""
+    script = Path(__file__).resolve().parent.parent / "pymoov.py"
+    return f'"{script}"' if script.is_file() else "-m pymoov"
+
+
 def install_windows_entry():
     """Windows: add 'PyMoov' to the 'Open with' list of video files (per user, in HKEY_CURRENT_USER, no admin needed)."""
     import winreg
     exe = Path(sys.executable)
     exe = exe.with_name("pythonw.exe") if exe.with_name("pythonw.exe").exists() else exe     # pythonw: no console window
-    script = Path(__file__).resolve().with_name("pymoov.py")   # the launcher, not this module
-    launch = f'"{sys.executable}"' if FROZEN else f'"{exe}" "{script}"'      # the built .exe is the program itself
+    launch = f'"{sys.executable}"' if FROZEN else f'"{exe}" {script_args()}'      # the built .exe is the program itself
     prog_id = "PyMoov.Video"
     classes = r"Software\Classes"
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{classes}\{prog_id}") as k:
@@ -1207,8 +1213,8 @@ def install_desktop_entry():
     entry = apps / "pymoov.desktop"
     (apps / "recover-mp4.desktop").unlink(missing_ok=True)       # the entry from before the rename, so the menu has one item
     (apps / "re-moov.desktop").unlink(missing_ok=True)           # and the one from when the tool was called Re-moov
-    exe, script = sys.executable, Path(__file__).resolve().with_name("pymoov.py")   # the launcher
-    launch = f'"{exe}"' if FROZEN else f'"{exe}" "{script}"'               # the built binary is the program itself
+    exe = sys.executable
+    launch = f'"{exe}"' if FROZEN else f'"{exe}" {script_args()}'          # the built binary is the program itself
     icon_line, logo = "", logo_path()
     if logo:                                  # copied out of the repository so the icon survives moving it
         icons = Path.home() / ".local/share/icons"

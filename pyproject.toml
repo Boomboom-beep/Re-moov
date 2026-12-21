@@ -18,7 +18,14 @@ gui = [
   "customtkinter",
   "pillow",
   "tkinterdnd2",
+  "darkdetect",
 ]
 
 [project.scripts]
 pymoov = "pymoov.cli:main"
+
+[tool.setuptools]
+packages = ["pymoov"]          # the package only; pymoov.py in the repository root is the launcher for a checkout
+
+[tool.setuptools.package-data]
+pymoov = ["*.png", "*.ico"]    # the logo
